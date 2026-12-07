@@ -26,12 +26,24 @@ function safeHttpsUrl(value, allowedHosts) {
   if (typeof value !== 'string' || !value.trim()) return null;
   try {
     let raw = value.trim().replace(/\\\//g, '/');
-    if (raw.startsWith('//')) raw = 'https:' + raw;
+    // Some Models Online V2 responses serialize CDN URLs with escaped or
+    // slash-prefixed hostnames. Normalize only known image-host forms.
+    if (raw.startsWith('/i.bgjcdn.com/')) raw = 'https:/' + raw;
+    else if (raw.startsWith('i.bgjcdn.com/')) raw = 'https://' + raw;
+    else if (raw.startsWith('//')) raw = 'https:' + raw;
     const u = new URL(raw);
     if (u.protocol !== 'https:') return null;
     if (!allowedHosts.some(host => u.hostname === host || u.hostname.endsWith('.' + host))) return null;
     return u.toString();
   } catch { return null; }
+}
+
+function readProfileImages(value) {
+  if (value && typeof value === 'object') return value;
+  if (typeof value === 'string') {
+    try { const parsed = JSON.parse(value); return parsed && typeof parsed === 'object' ? parsed : {}; } catch {}
+  }
+  return {};
 }
 
 function extractModels(payload) {
@@ -62,13 +74,16 @@ function normalizeModel(model) {
   if (!model || typeof model !== 'object') return null;
   const username = firstValue(model.username, model.nickname);
   if (!username) return null;
-  const profileImages = model.profile_images && typeof model.profile_images === 'object' ? model.profile_images : {};
+  const profileImages = readProfileImages(model.profile_images);
   const imageHosts = ['bgjcdn.com'];
   const roomHosts = ['bongacams.com', 'bongacams4.com'];
   const chatUrl = safeHttpsUrl(firstValue(model.chat_url, model.direct_chat_url, model.profile_page_url), roomHosts);
   const embedChatUrl = safeHttpsUrl(model.embed_chat_url, roomHosts);
   const profileUrl = safeHttpsUrl(model.profile_page_url, roomHosts);
-  const thumbnail = safeHttpsUrl(firstValue(model.thumbnail_image_small, profileImages.profile_image), imageHosts);
+  const thumbnail = safeHttpsUrl(firstValue(
+    model.thumbnail_image_small, model.profile_image, model.profile_image_url,
+    profileImages.thumbnail_image_small, profileImages.profile_image, profileImages.image
+  ), imageHosts);
   return {
     provider: 'bongacash',
     id: String(firstValue(model.model_id, model.id, username)),
@@ -77,11 +92,14 @@ function normalizeModel(model) {
     age: Number.isFinite(Number(model.display_age)) && Number(model.display_age) >= 18 ? Number(model.display_age) : null,
     gender: 'female',
     thumbnail,
-    country: firstValue(model.country, model.homecountry, model.hometown, model.city, null),
+    country: firstValue(model.country, model.homecountry, null),
+    city: firstValue(model.hometown, model.city, null),
+    location: firstValue(model.hometown, model.city, model.homecountry, model.country, null),
     viewers: Number.isFinite(Number(model.members_count)) ? Number(model.members_count) : null,
     chatStatus: String(firstValue(model.chat_status, 'public')),
     hd: model.hd_cam === true,
     isNew: model.is_new === true,
+    isVerified: model.is_verified === true || model.verified === true,
     chatUrl,
     embedChatUrl,
     profileUrl,

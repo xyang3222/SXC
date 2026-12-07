@@ -17,11 +17,14 @@ CREATE TABLE IF NOT EXISTS payment_methods(network TEXT PRIMARY KEY,asset TEXT N
 CREATE TABLE IF NOT EXISTS deposits(id BIGSERIAL PRIMARY KEY,order_no TEXT UNIQUE NOT NULL,member_id BIGINT NOT NULL REFERENCES members(id),amount NUMERIC(28,10) NOT NULL CHECK(amount>0),asset TEXT NOT NULL,network TEXT NOT NULL,txid TEXT NOT NULL,screenshot_path TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN('pending','approved','rejected')),submit_ip TEXT NOT NULL,submitted_at TIMESTAMPTZ NOT NULL DEFAULT now(),reviewed_by TEXT,reviewed_at TIMESTAMPTZ,rejection_reason TEXT,UNIQUE(network,txid));
 CREATE TABLE IF NOT EXISTS wallets(member_id BIGINT PRIMARY KEY REFERENCES members(id),balance NUMERIC(28,10) NOT NULL DEFAULT 0 CHECK(balance>=0),updated_at TIMESTAMPTZ NOT NULL DEFAULT now());
 CREATE TABLE IF NOT EXISTS ledger(id BIGSERIAL PRIMARY KEY,member_id BIGINT NOT NULL REFERENCES members(id),deposit_id BIGINT REFERENCES deposits(id),type TEXT NOT NULL CHECK(type IN('deposit','admin_credit','admin_debit')),amount NUMERIC(28,10) NOT NULL CHECK(amount<>0),balance_before NUMERIC(28,10) NOT NULL,balance_after NUMERIC(28,10) NOT NULL,reason TEXT NOT NULL,actor TEXT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT now(),idempotency_key TEXT UNIQUE NOT NULL);
+CREATE TABLE IF NOT EXISTS viewing_sessions(id TEXT PRIMARY KEY,member_id BIGINT NOT NULL REFERENCES members(id),provider TEXT NOT NULL,model_username TEXT NOT NULL,started_at TIMESTAMPTZ NOT NULL DEFAULT now(),free_until TIMESTAMPTZ NOT NULL,last_billed_at TIMESTAMPTZ NOT NULL,last_heartbeat_at TIMESTAMPTZ NOT NULL DEFAULT now(),billed_minutes INTEGER NOT NULL DEFAULT 0,status TEXT NOT NULL DEFAULT 'active' CHECK(status IN('active','ended','insufficient')),ended_at TIMESTAMPTZ,ended_reason TEXT);
+CREATE INDEX IF NOT EXISTS viewing_sessions_member_status_idx ON viewing_sessions(member_id,status);
+CREATE UNIQUE INDEX IF NOT EXISTS viewing_sessions_one_active_per_member ON viewing_sessions(member_id) WHERE status='active';
 CREATE TABLE IF NOT EXISTS admin_audit(id BIGSERIAL PRIMARY KEY,actor TEXT NOT NULL,action TEXT NOT NULL,target TEXT,details JSONB NOT NULL DEFAULT '{}',created_at TIMESTAMPTZ NOT NULL DEFAULT now());
 CREATE TABLE IF NOT EXISTS support_contact(id INTEGER PRIMARY KEY DEFAULT 1 CHECK(id=1),enabled BOOLEAN NOT NULL DEFAULT false,contact_type TEXT NOT NULL DEFAULT 'telegram',display_label TEXT NOT NULL DEFAULT 'Contact Support',contact_value TEXT NOT NULL DEFAULT '',updated_at TIMESTAMPTZ NOT NULL DEFAULT now());
 INSERT INTO support_contact(id) VALUES(1) ON CONFLICT(id) DO NOTHING;
 CREATE TABLE IF NOT EXISTS app_migrations(key TEXT PRIMARY KEY,applied_at TIMESTAMPTZ NOT NULL DEFAULT now());
-`); for(const [k,[a,n]] of Object.entries(NETS))await pool.query('INSERT INTO payment_methods(network,asset,address,enabled) VALUES($1,$2,$3,false) ON CONFLICT(network) DO NOTHING',[k,a,'']); const migration=await pool.query("INSERT INTO app_migrations(key) VALUES('restore-configured-payment-networks-v1') ON CONFLICT DO NOTHING RETURNING key"); if(migration.rowCount)await pool.query("UPDATE payment_methods SET enabled=true,updated_at=now() WHERE length(trim(address))>0"); }
+`); const migrationConn=await pool.connect(); try { await migrationConn.query('BEGIN'); const billingMigration=await migrationConn.query("SELECT key FROM app_migrations WHERE key='live-viewing-billing-v1'"); if(!billingMigration.rowCount){await migrationConn.query("ALTER TABLE ledger DROP CONSTRAINT IF EXISTS ledger_type_check");await migrationConn.query("ALTER TABLE ledger ADD CONSTRAINT ledger_type_check CHECK(type IN('deposit','admin_credit','admin_debit','viewing_charge'))");await migrationConn.query("INSERT INTO app_migrations(key) VALUES('live-viewing-billing-v1') ON CONFLICT DO NOTHING");} await migrationConn.query('COMMIT'); } catch(e) { await migrationConn.query('ROLLBACK').catch(()=>{}); throw e; } finally { migrationConn.release(); } for(const [k,[a,n]] of Object.entries(NETS))await pool.query('INSERT INTO payment_methods(network,asset,address,enabled) VALUES($1,$2,$3,false) ON CONFLICT(network) DO NOTHING',[k,a,'']); const migration=await pool.query("INSERT INTO app_migrations(key) VALUES('restore-configured-payment-networks-v1') ON CONFLICT DO NOTHING RETURNING key"); if(migration.rowCount)await pool.query("UPDATE payment_methods SET enabled=true,updated_at=now() WHERE length(trim(address))>0"); }
 function sessionToken(req){
  const bearer=(req.get('authorization')||'').replace(/^Bearer\s+/i,'').trim();
  if(bearer)return bearer;
@@ -48,7 +51,9 @@ app.use('/uploads',express.static(uploadDir,{dotfiles:'deny',index:false})); app
 app.get('/health',async(req,res)=>{try{await pool.query('SELECT 1');res.json({ok:true,service:'SEX-CHAT',version:'7.0.0',database:'connected'})}catch(e){res.status(503).json({ok:false,database:'unavailable'})}});
 app.post('/api/auth/register',limiter,async(req,res)=>{const c=await pool.connect();try{
  const email=String(req.body.email||'').trim().toLowerCase(),username=String(req.body.username||'').trim(),password=String(req.body.password||'');
- if(!/^\S+@\S+\.\S+$/.test(email)||username.length<3||username.length>40||password.length<12||password.length>200)return res.status(400).json({error:'Enter a valid email, username (3–40 characters) and password (12+ characters)'});
+ if(!/^\S+@\S+\.\S+$/.test(email))return res.status(400).json({error:'Please enter a valid email address.'});
+ if(username.length<3||username.length>40)return res.status(400).json({error:'Username must contain 3–40 characters.'});
+ if(password.length<12||password.length>200)return res.status(400).json({error:'Password must contain at least 12 characters.'});
  const uid='SC'+crypto.randomBytes(6).toString('hex').toUpperCase(),hash=await bcrypt.hash(password,12);
  await c.query('BEGIN');
  const q=await c.query('INSERT INTO members(uid,email,username,password_hash,registration_ip) VALUES($1,$2,$3,$4,$5) RETURNING id,uid,email,username',[uid,email,username,hash,ip(req)]);
@@ -194,5 +199,138 @@ app.post('/api/admin/providers/bongacash/refresh', admin, async (req, res) => {
 const bongaRefreshMs = Math.max(60000, Math.min(3600000, Number(process.env.BONGACASH_REFRESH_MS) || 300000));
 setInterval(() => { if (currentBongaUrl()) refreshBongaCash().catch(error => console.error('BongaCash refresh failed:', error.message)); }, bongaRefreshMs).unref();
 
+
+// Server-authoritative BongaCash viewing billing: 10-second preview, then $1 per full minute.
+const LIVE_RATE_USD = 1;
+const LIVE_FREE_SECONDS = 10;
+const LIVE_HEARTBEAT_TIMEOUT_MS = 35000;
+async function billViewingSession(sessionId) {
+  const c = await pool.connect();
+  try {
+    await c.query('BEGIN');
+    const sq = await c.query("SELECT * FROM viewing_sessions WHERE id=$1 AND status='active' FOR UPDATE", [sessionId]);
+    if (!sq.rowCount) { await c.query('COMMIT'); return { status: 'ended', canContinue: false }; }
+    const session = sq.rows[0];
+    const heartbeatAge = Date.now() - new Date(session.last_heartbeat_at).getTime();
+    const heartbeatExpired = heartbeatAge > LIVE_HEARTBEAT_TIMEOUT_MS;
+    // If the browser disappeared, bill only complete minutes up to its last
+    // confirmed heartbeat, never beyond the last confirmed active time.
+    const billingCutoff = heartbeatExpired ? new Date(session.last_heartbeat_at).getTime() : Date.now();
+    const elapsed = billingCutoff - new Date(session.last_billed_at).getTime();
+    const dueMinutes = Math.max(0, Math.floor(elapsed / 60000));
+    const wq = await c.query('SELECT balance FROM wallets WHERE member_id=$1 FOR UPDATE', [session.member_id]);
+    let balance = Number(wq.rows[0]?.balance || 0);
+    let billed = 0;
+    let processedMinutes = 0;
+    let status = 'active';
+    for (let i = 0; i < dueMinutes; i++) {
+      if (balance + 1e-9 < LIVE_RATE_USD) {
+        status = 'insufficient';
+        await c.query("UPDATE viewing_sessions SET status='insufficient',ended_at=now(),ended_reason='insufficient_balance' WHERE id=$1", [sessionId]);
+        break;
+      }
+      const minuteNo = Number(session.billed_minutes) + processedMinutes + 1;
+      const idempotencyKey = `viewing:${sessionId}:${minuteNo}`;
+      const priorCharge = await c.query('SELECT id FROM ledger WHERE idempotency_key=$1', [idempotencyKey]);
+      if (priorCharge.rowCount) {
+        await c.query("UPDATE viewing_sessions SET last_billed_at=last_billed_at+interval '1 minute',billed_minutes=billed_minutes+1 WHERE id=$1", [sessionId]);
+        processedMinutes++;
+        continue;
+      }
+      const before = balance;
+      const debit = await c.query('UPDATE wallets SET balance=balance-$1,updated_at=now() WHERE member_id=$2 AND balance >= $1 RETURNING balance', [LIVE_RATE_USD, session.member_id]);
+      if (!debit.rowCount) {
+        status = 'insufficient';
+        await c.query("UPDATE viewing_sessions SET status='insufficient',ended_at=now(),ended_reason='insufficient_balance' WHERE id=$1", [sessionId]);
+        break;
+      }
+      balance = Number(debit.rows[0].balance);
+      await c.query(`INSERT INTO ledger(member_id,type,amount,balance_before,balance_after,reason,actor,idempotency_key)
+        VALUES($1,'viewing_charge',$2,$3,$4,$5,'system',$6)`,
+        [session.member_id, -LIVE_RATE_USD, before, balance, `BongaCash viewing: ${session.model_username}, minute ${minuteNo}`, idempotencyKey]);
+      await c.query("UPDATE viewing_sessions SET last_billed_at=last_billed_at+interval '1 minute',billed_minutes=billed_minutes+1 WHERE id=$1", [sessionId]);
+      processedMinutes++;
+      billed++;
+    }
+    if (heartbeatExpired && status === 'active') {
+      await c.query("UPDATE viewing_sessions SET status='ended',ended_at=now(),ended_reason='heartbeat_timeout' WHERE id=$1 AND status='active'", [sessionId]);
+      status = 'ended';
+    }
+    const finalSession = await c.query('SELECT status,billed_minutes FROM viewing_sessions WHERE id=$1', [sessionId]);
+    await c.query('COMMIT');
+    return { status: finalSession.rows[0]?.status || status, canContinue: (finalSession.rows[0]?.status || status) === 'active', balance: balance.toFixed(2), billedMinutes: Number(finalSession.rows[0]?.billed_minutes || 0), chargedNow: billed * LIVE_RATE_USD };
+  } catch (error) {
+    await c.query('ROLLBACK').catch(() => {});
+    throw error;
+  } finally { c.release(); }
+}
+
+app.post('/api/viewing/start', auth, async (req, res) => {
+  const username = String(req.body?.username || '').trim();
+  if (!username) return res.status(400).json({ error: 'Select a live creator first.' });
+  const model = (bongaCache.models || []).find(item => item.username === username);
+  if (!model || !model.embedChatUrl) return res.status(409).json({ error: 'This creator does not currently have an available provider-authorized embedded room. Please choose another live creator.' });
+  try {
+    const existingSessions = await pool.query("SELECT id FROM viewing_sessions WHERE member_id=$1 AND status='active'", [req.member.memberId]);
+    for (const row of existingSessions.rows) await billViewingSession(row.id);
+  } catch (error) {
+    console.error('Settle previous viewing session failed:', error.message);
+    return res.status(503).json({ error: 'Could not safely close the previous viewing session. Please try again.' });
+  }
+  const c = await pool.connect();
+  try {
+    await c.query('BEGIN');
+    const wallet = await c.query('SELECT balance FROM wallets WHERE member_id=$1 FOR UPDATE', [req.member.memberId]);
+    const balance = Number(wallet.rows[0]?.balance || 0);
+    if (balance + 1e-9 < LIVE_RATE_USD) {
+      await c.query('ROLLBACK');
+      return res.status(402).json({ error: 'Your wallet balance is too low to start a paid live room. Please add funds first.', balance: balance.toFixed(2), requiredBalance: LIVE_RATE_USD });
+    }
+    await c.query("UPDATE viewing_sessions SET status='ended',ended_at=now(),ended_reason='replaced_by_new_room' WHERE member_id=$1 AND status='active'", [req.member.memberId]);
+    const sessionId = crypto.randomUUID();
+    const started = await c.query(`INSERT INTO viewing_sessions(id,member_id,provider,model_username,free_until,last_billed_at,last_heartbeat_at)
+      VALUES($1,$2,'bongacash',$3,now()+($4::text||' seconds')::interval,now()+($4::text||' seconds')::interval,now()) RETURNING started_at,free_until`,
+      [sessionId, req.member.memberId, model.username, LIVE_FREE_SECONDS]);
+    await c.query('COMMIT');
+    res.status(201).json({ ok: true, sessionId, model: { username: model.username, displayName: model.displayName, age: model.age, country: model.country, city: model.city, viewers: model.viewers, thumbnail: model.thumbnail }, embedChatUrl: model.embedChatUrl, balance: balance.toFixed(2), ratePerMinute: LIVE_RATE_USD, freeSeconds: LIVE_FREE_SECONDS, startedAt: started.rows[0].started_at, freeUntil: started.rows[0].free_until });
+  } catch (error) {
+    await c.query('ROLLBACK').catch(() => {});
+    console.error('Start viewing session failed:', error.message);
+    res.status(500).json({ error: 'Could not start the live room. Please try again.' });
+  } finally { c.release(); }
+});
+
+app.post('/api/viewing/heartbeat', auth, async (req, res) => {
+  const sessionId = String(req.body?.sessionId || '');
+  if (!sessionId) return res.status(400).json({ error: 'Viewing session is required.' });
+  try {
+    const updated = await pool.query("UPDATE viewing_sessions SET last_heartbeat_at=now() WHERE id=$1 AND member_id=$2 AND status='active' RETURNING id", [sessionId, req.member.memberId]);
+    if (!updated.rowCount) return res.status(410).json({ ok: false, status: 'ended', canContinue: false, error: 'This viewing session has ended.' });
+    const billing = await billViewingSession(sessionId);
+    const w = await pool.query('SELECT balance FROM wallets WHERE member_id=$1', [req.member.memberId]);
+    res.json({ ok: true, ...billing, balance: w.rows[0]?.balance || billing.balance || '0', ratePerMinute: LIVE_RATE_USD });
+  } catch (error) {
+    console.error('Viewing heartbeat failed:', error.message);
+    res.status(503).json({ ok: false, error: 'Could not verify your viewing session. Playback has been paused for safety.' });
+  }
+});
+
+app.post('/api/viewing/stop', auth, async (req, res) => {
+  const sessionId = String(req.body?.sessionId || '');
+  if (!sessionId) return res.json({ ok: true });
+  try {
+    const owner = await pool.query('SELECT member_id FROM viewing_sessions WHERE id=$1', [sessionId]);
+    if (!owner.rowCount || String(owner.rows[0].member_id) !== String(req.member.memberId)) return res.status(404).json({ error: 'Viewing session not found.' });
+    await billViewingSession(sessionId);
+    await pool.query("UPDATE viewing_sessions SET status='ended',ended_at=now(),ended_reason='member_left' WHERE id=$1 AND member_id=$2 AND status='active'", [sessionId, req.member.memberId]);
+    res.json({ ok: true });
+  } catch (error) { console.error('Stop viewing session failed:', error.message); res.status(503).json({ error: 'Could not close viewing session.' }); }
+});
+
+async function sweepViewingSessions() {
+  const active = await pool.query("SELECT id FROM viewing_sessions WHERE status='active' ORDER BY started_at LIMIT 100");
+  for (const row of active.rows) await billViewingSession(row.id).catch(error => console.error('Viewing billing tick failed:', error.message));
+}
+
 app.use((err,req,res,next)=>{console.error(err);res.status(400).json({error:'Request failed'})});
-const port=Number(process.env.PORT||3000);init().then(()=>server.listen(port,'0.0.0.0',()=>console.log('SEX-CHAT V7 listening on '+port))).catch(e=>{console.error('Database initialization failed:',e);process.exit(1)});
+const port=Number(process.env.PORT||3000);init().then(()=>{setInterval(()=>sweepViewingSessions().catch(e=>console.error('Viewing billing sweep failed:',e.message)),5000).unref();server.listen(port,'0.0.0.0',()=>console.log('SEX-CHAT V7 listening on '+port))}).catch(e=>{console.error('Database initialization failed:',e);process.exit(1)});
