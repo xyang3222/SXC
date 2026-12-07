@@ -148,6 +148,34 @@ body.light .chat .chatinput input::placeholder{color:#e0c9dc}
 
 @media(max-width:700px){.wallet-gold-banner{grid-template-columns:1fr;padding:16px}.wallet-gold-banner .gold-art{height:130px}.wallet-gold-banner .gold-copy{border-left:0;border-top:1px solid #b77a27;padding:15px 0 0}.crypto-choices{grid-template-columns:repeat(2,minmax(0,1fr))}.welcome-layout{grid-template-columns:1fr}.welcome-photo{min-height:190px;grid-row:1;background-position:center 23%}.welcome-copy{padding:22px 18px}.welcome-dialog{max-height:92vh;overflow:auto}}
 
+
+
+/* Targeted fixes: five-second auth gate, readable light wallet, premium Gold emblem and room-chat support palette. */
+.wallet-gold-banner{grid-template-columns:190px minmax(0,1fr);min-height:220px;overflow:visible}
+.wallet-gold-banner .gold-art{display:block;width:100%;max-width:190px;height:190px;margin:auto;object-fit:contain;object-position:center;filter:drop-shadow(0 0 16px #e8b13d66)}
+.wallet-gold-banner .gold-copy{min-width:0}
+.supportbox{background:linear-gradient(135deg,#29113d 0%,#51204f 48%,#713b24 100%);border:1px solid #a86b80;box-shadow:0 18px 55px #000b;color:#fff}
+.supportbox .supporthead{background:linear-gradient(100deg,rgba(104,48,120,.78),rgba(178,91,43,.5));border-bottom:1px solid #a86b80;color:#fff;font-weight:800}
+.supportbox .supporthead button{background:#24132e;border:1px solid #a86b80;border-radius:6px;color:#fff;padding:2px 9px;cursor:pointer}
+.supportbox .supportbody{background:linear-gradient(155deg,rgba(63,24,76,.35),rgba(155,76,42,.22));color:#f8e9f2;line-height:1.6}
+.supportbox #supportContactLink{background:linear-gradient(100deg,#a52a55,#b64a45 55%,#c77b35);border:1px solid #e0a16c;color:#fff;box-shadow:0 5px 18px #0005}
+.supportbox>div:last-child{background:rgba(31,13,42,.72);border-top:1px solid #a86b80}
+body.light .wallet-page .panel{background:linear-gradient(145deg,#fff 0%,#fffaf4 100%);border-color:#c9a77b;color:#211d25;box-shadow:0 8px 24px #3b263014}
+body.light .wallet-page .panel h1,body.light .wallet-page .panel h2,body.light .wallet-page .panel h3{color:#211d25}
+body.light .wallet-page .panel .muted,body.light .wallet-page .panel .notice{color:#49414a!important}
+body.light .wallet-page label,body.light .wallet-page .crypto-network-label{color:#342832}
+body.light .wallet-page .field{background:#fff;color:#211d25;border-color:#b9aab7}
+body.light .wallet-page .field::placeholder{color:#655b66;opacity:1}
+body.light .wallet-page .crypto-choice{background:linear-gradient(135deg,#fff,#f7f1f5);border-color:#c8b7a8;color:#211d25}
+body.light .wallet-page .crypto-choice.active{background:linear-gradient(135deg,#fff2cf,#fbe0e6);border-color:#b47b29}
+body.light .wallet-page .crypto-estimate{background:linear-gradient(110deg,#fff8ef,#fff);border-color:#c69a52;color:#211d25}
+body.light .wallet-page .crypto-estimate strong{color:#75430c}
+body.light .wallet-page .crypto-estimate small{color:#51454c}
+body.light .wallet-page .wallet-pagination button{background:#fff;border-color:#b98c58;color:#35242c}
+body.light .wallet-page .wallet-pagination button.active{background:#a51d37;color:#fff}
+body.light .supportbox{color:#fff}
+@media(max-width:700px){.wallet-gold-banner{grid-template-columns:1fr}.wallet-gold-banner .gold-art{width:150px;height:150px}.wallet-gold-banner .gold-copy{border-left:0;border-top:1px solid #b77a27;padding:15px 0 0}}
+
 </style></head><body>
 <header class="top"><div class="brand"><b>SEX</b>-CHAT</div><div class="topright"><button class="iconbtn" title="Toggle light/dark" onclick="toggleTheme()">◐</button><button class="btn alt" onclick="showPage('promotions')">Promotions</button><button class="btn alt" onclick="showPage('wallet')">Wallet <span id="topbal">$0.00</span></button><button class="btn alt" id="loginBtn" onclick="openAuth()">Log in</button><button class="btn" id="registerBtn" onclick="openAuth(true)">Register</button><button class="btn alt" id="accountBtn" style="display:none" onclick="showPage('wallet')">My account</button><button class="btn alt" id="logoutBtn" style="display:none" onclick="memberLogout()">Log out</button></div></header>
 <main class="wrap">
@@ -189,15 +217,17 @@ body.light .chat .chatinput input::placeholder{color:#e0c9dc}
 <div class="modal" id="modal"><div class="dialog"><button class="close" onclick="closeModal()">×</button><div id="modalbody"></div></div></div><div class="modal" id="privateChatModal"><div class="dialog private-dialog"><button class="close" onclick="closePrivateChat()" style="position:absolute;right:14px;top:10px;color:#fff;z-index:2">×</button><div id="privateChatOptions"></div></div></div>
 <script src="/socket.io/socket.io.js"></script><script>
 let coin='USDT-TRC20',balance=0,total=0,activeRoom='';let socket=null;let activeViewingSessionId='';let viewingHeartbeat=null;let roomMetricsInterval=null;let demoChatInterval=null;let walletActivityRows=[];let walletActivityPage=1;let pendingBongaModel=null;window.gender='female';try{if(window.io){socket=io();socket.on('connect',()=>console.log('SEX-CHAT realtime connected'));socket.on('room:message',m=>addMsg(m.username,m.text));socket.on('provider:chaturbate:rooms',d=>{if(document.getElementById('home').classList.contains('active'))loadChaturbateRooms()});socket.on('provider:bongacash:rooms',d=>{if(document.getElementById('home').classList.contains('active'))loadChaturbateRooms()});socket.on('support:reply',m=>appendSupport('Support: '+m.text));}}catch(e){}
-window.addEventListener('DOMContentLoaded',()=>{loadChaturbateRooms();setInterval(loadChaturbateRooms,60000);refreshMemberSession();loadDepositNetworks();loadMarketRates();loadPublicSupportContact();setInterval(refreshWalletBalance,5000);setInterval(loadMarketRates,60000);setInterval(()=>{if(currentMember&&document.getElementById('wallet')?.classList.contains('active')){loadDepositHistory();loadWalletLedger()}},15000);setTimeout(showTimedWelcomePopup,5000)});
+window.addEventListener('DOMContentLoaded',()=>{loadChaturbateRooms();setInterval(loadChaturbateRooms,60000);refreshMemberSession();loadDepositNetworks();loadMarketRates();loadPublicSupportContact();setInterval(refreshWalletBalance,5000);setInterval(loadMarketRates,60000);setInterval(()=>{if(currentMember&&document.getElementById('wallet')?.classList.contains('active')){loadDepositHistory();loadWalletLedger()}},15000);scheduleWelcomePopup(5000)});
 window.addEventListener('pagehide',()=>{if(activeViewingSessionId){try{const blob=new Blob([JSON.stringify({sessionId:activeViewingSessionId})],{type:'application/json'});navigator.sendBeacon('/api/viewing/stop',blob)}catch(e){}}});
 
+let welcomePopupTimer=null;let welcomePopupShownThisLoad=false;
+function scheduleWelcomePopup(delay=5000){if(welcomePopupTimer)clearTimeout(welcomePopupTimer);welcomePopupTimer=setTimeout(()=>{welcomePopupTimer=null;showTimedWelcomePopup()},delay)}
 async function showTimedWelcomePopup(){
- if(currentMember||sessionStorage.getItem('sexchat_welcome_prompted')==='1')return;
+ if(currentMember||welcomePopupShownThisLoad)return;
  // Re-check the persistent login cookie before deciding whether to show the visitor gate.
- await refreshMemberSession();if(currentMember)return;
+ await refreshMemberSession();if(currentMember||welcomePopupShownThisLoad)return;
  if(document.getElementById('modal').classList.contains('show'))return;
- sessionStorage.setItem('sexchat_welcome_prompted','1');
+ welcomePopupShownThisLoad=true;
  const returning=localStorage.getItem('sexchat_registered_user')==='1';
  const email=localStorage.getItem('sexchat_registered_email')||'';
  const username=localStorage.getItem('sexchat_registered_name')||'there';
@@ -247,7 +277,7 @@ function resetWalletSummary(){const dep=document.getElementById('totaldep'),spen
 async function refreshMemberSession(){try{const r=await fetch('/api/me',{credentials:'same-origin',cache:'no-store'});if(!r.ok){currentMember=null;setBalance(0);resetWalletSummary();updateMemberAuthUI();return false}const d=await r.json();currentMember=d.member||null;setBalance(currentMember?.balance||0);updateMemberAuthUI();await loadDepositHistory();await loadDepositNetworks();await loadWalletLedger();return true}catch(e){currentMember=null;setBalance(0);resetWalletSummary();updateMemberAuthUI();return false}}
 async function loadWalletLedger(){const box=document.getElementById('walletLedger');if(!box||!currentMember)return;try{const r=await fetch('/api/wallet',{credentials:'same-origin',cache:'no-store'});if(!r.ok)throw new Error('Wallet activity is unavailable.');const d=await r.json();setBalance(d.balance||0);walletActivityRows=d.ledger||[];const deposits=walletActivityRows.filter(x=>x.type==='deposit').reduce((sum,x)=>sum+Number(x.amount||0),0);const spent=walletActivityRows.filter(x=>x.type==='viewing_charge').reduce((sum,x)=>sum+Math.abs(Number(x.amount||0)),0);document.getElementById('totaldep').textContent='$'+deposits.toFixed(2);document.getElementById('totalspent').textContent='$'+spent.toFixed(2);renderWalletActivityPage()}catch(e){box.textContent=e.message||'Could not load wallet activity.'}}
 function renderWalletActivityPage(){const box=document.getElementById('walletLedger');if(!box)return;box.replaceChildren();if(!walletActivityRows.length){box.textContent='No wallet transactions yet.';return}const pageSize=20,totalPages=Math.max(1,Math.ceil(walletActivityRows.length/pageSize));walletActivityPage=Math.min(Math.max(1,walletActivityPage),totalPages);walletActivityRows.slice((walletActivityPage-1)*pageSize,walletActivityPage*pageSize).forEach(x=>{const row=document.createElement('div');row.style.cssText='display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);flex-wrap:wrap';const left=document.createElement('div');const title=document.createElement('strong');title.textContent=x.type==='viewing_charge'?'Live room viewing':x.type==='deposit'?'Deposit':x.type==='admin_credit'?'Admin credit':'Wallet adjustment';const detail=document.createElement('div');detail.className='muted';detail.textContent=(x.reason||'Wallet transaction')+' · '+new Date(x.created_at).toLocaleString();left.append(title,detail);const amount=document.createElement('strong');const n=Number(x.amount||0);amount.textContent=(n>0?'+':'−')+'$'+Math.abs(n).toFixed(2);amount.style.color=n>0?'#62d994':'#ff8da2';row.append(left,amount);box.append(row)});if(totalPages>1){const nav=document.createElement('nav');nav.className='wallet-pagination';nav.setAttribute('aria-label','Wallet activity pages');const add=(label,page,active=false,disabled=false)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=disabled;if(active)b.classList.add('active');b.onclick=()=>{walletActivityPage=page;renderWalletActivityPage()};nav.append(b)};add('‹',Math.max(1,walletActivityPage-1),false,walletActivityPage===1);let pages=[];if(totalPages<=10){pages=Array.from({length:totalPages},(_,i)=>i+1)}else{pages=[1,2,3,4,'…',totalPages-1,totalPages];if(walletActivityPage>4&&walletActivityPage<totalPages-1)pages=[1,'…',walletActivityPage-1,walletActivityPage,walletActivityPage+1,'…',totalPages]}pages.forEach(page=>{if(page==='…'){const span=document.createElement('span');span.textContent='…';span.style.padding='0 4px';nav.append(span)}else add(String(page),page,page===walletActivityPage)});add('›',Math.min(totalPages,walletActivityPage+1),false,walletActivityPage===totalPages);box.append(nav)}}
-async function memberLogout(){try{const r=await fetch('/api/auth/logout',{method:'POST',credentials:'same-origin'});if(!r.ok)throw new Error('Could not log out');currentMember=null;setBalance(0);resetWalletSummary();updateMemberAuthUI();showPage('home')}catch(e){alert(e.message)}}
+async function memberLogout(){try{const r=await fetch('/api/auth/logout',{method:'POST',credentials:'same-origin'});if(!r.ok)throw new Error('Could not log out');currentMember=null;setBalance(0);resetWalletSummary();updateMemberAuthUI();showPage('home');welcomePopupShownThisLoad=false;scheduleWelcomePopup(5000)}catch(e){alert(e.message)}}
 function setBalance(v){const n=Number(v)||0;balance=n;['topbal','homebal','walletbal'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent='$'+n.toFixed(2)+(id==='walletbal'?' USD':'')});}
 async function refreshWalletBalance(){if(!currentMember)return;try{const r=await fetch('/api/me',{credentials:'same-origin',cache:'no-store'});if(!r.ok)return;const d=await r.json();if(d.member){currentMember=d.member;setBalance(d.member.balance||0);const rb=document.getElementById('roomBalance');if(rb&&activeViewingSessionId)rb.textContent='Wallet balance: $'+balance.toFixed(2)}}catch(e){/* silent polling: never interrupt a paid room on a transient refresh failure */}}
 async function requireLogin(){if(!currentMember){openAuth();return false}return true}
