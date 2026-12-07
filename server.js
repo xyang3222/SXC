@@ -1,0 +1,198 @@
+require('dotenv').config();
+const express=require('express'),http=require('http'),path=require('path'),crypto=require('crypto'),fs=require('fs');
+const {Pool}=require('pg'); const bcrypt=require('bcryptjs'); const multer=require('multer'); const helmet=require('helmet'); const rateLimit=require('express-rate-limit'); const {Server}=require('socket.io');
+const {fetchBongaCashModels,validateModelsUrl}=require('./providers/bongacash');
+const app=express(),server=http.createServer(app),io=new Server(server);
+app.set('trust proxy',process.env.TRUST_PROXY==='true'?1:false); app.use(helmet({contentSecurityPolicy:false})); app.use(express.json({limit:'2mb'}));
+const pool=new Pool({connectionString:process.env.DATABASE_URL,ssl:process.env.PGSSLMODE==='disable'?false:{rejectUnauthorized:false},max:10});
+const uploadDir=process.env.UPLOAD_DIR||'/app/data/uploads'; fs.mkdirSync(uploadDir,{recursive:true});
+const upload=multer({storage:multer.diskStorage({destination:uploadDir,filename:(r,f,cb)=>cb(null,crypto.randomUUID()+path.extname(f.originalname).toLowerCase())}),limits:{fileSize:5*1024*1024},fileFilter:(r,f,cb)=>['image/jpeg','image/png','image/webp'].includes(f.mimetype)?cb(null,true):cb(new Error('Screenshot must be JPG, PNG or WEBP'))});
+const NETS={'USDT-TRC20':['USDT','TRC-20'],'ETH-ERC20':['ETH','ERC-20'],'BNB-BEP20':['BNB','BEP-20'],'BTC':['BTC','Bitcoin']};
+const sha=s=>crypto.createHash('sha256').update(s).digest('hex'); const ip=req=>String(req.headers['cf-connecting-ip']||req.ip||'').slice(0,80);
+async function init(){await pool.query(`CREATE TABLE IF NOT EXISTS members(id BIGSERIAL PRIMARY KEY,uid TEXT UNIQUE NOT NULL,email TEXT UNIQUE NOT NULL,username TEXT NOT NULL,password_hash TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'active',registration_ip TEXT,created_at TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS auth_sessions(token_hash TEXT PRIMARY KEY,member_id BIGINT NOT NULL REFERENCES members(id) ON DELETE CASCADE,expires_at TIMESTAMPTZ NOT NULL);
+CREATE TABLE IF NOT EXISTS admin_sessions(token_hash TEXT PRIMARY KEY,actor TEXT NOT NULL,expires_at TIMESTAMPTZ NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT now());
+UPDATE auth_sessions SET expires_at=now()+interval '100 years';
+CREATE TABLE IF NOT EXISTS payment_methods(network TEXT PRIMARY KEY,asset TEXT NOT NULL,address TEXT NOT NULL DEFAULT '',qr_path TEXT,enabled BOOLEAN NOT NULL DEFAULT false,updated_at TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS deposits(id BIGSERIAL PRIMARY KEY,order_no TEXT UNIQUE NOT NULL,member_id BIGINT NOT NULL REFERENCES members(id),amount NUMERIC(28,10) NOT NULL CHECK(amount>0),asset TEXT NOT NULL,network TEXT NOT NULL,txid TEXT NOT NULL,screenshot_path TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN('pending','approved','rejected')),submit_ip TEXT NOT NULL,submitted_at TIMESTAMPTZ NOT NULL DEFAULT now(),reviewed_by TEXT,reviewed_at TIMESTAMPTZ,rejection_reason TEXT,UNIQUE(network,txid));
+CREATE TABLE IF NOT EXISTS wallets(member_id BIGINT PRIMARY KEY REFERENCES members(id),balance NUMERIC(28,10) NOT NULL DEFAULT 0 CHECK(balance>=0),updated_at TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS ledger(id BIGSERIAL PRIMARY KEY,member_id BIGINT NOT NULL REFERENCES members(id),deposit_id BIGINT REFERENCES deposits(id),type TEXT NOT NULL CHECK(type IN('deposit','admin_credit','admin_debit')),amount NUMERIC(28,10) NOT NULL CHECK(amount<>0),balance_before NUMERIC(28,10) NOT NULL,balance_after NUMERIC(28,10) NOT NULL,reason TEXT NOT NULL,actor TEXT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT now(),idempotency_key TEXT UNIQUE NOT NULL);
+CREATE TABLE IF NOT EXISTS admin_audit(id BIGSERIAL PRIMARY KEY,actor TEXT NOT NULL,action TEXT NOT NULL,target TEXT,details JSONB NOT NULL DEFAULT '{}',created_at TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS support_contact(id INTEGER PRIMARY KEY DEFAULT 1 CHECK(id=1),enabled BOOLEAN NOT NULL DEFAULT false,contact_type TEXT NOT NULL DEFAULT 'telegram',display_label TEXT NOT NULL DEFAULT 'Contact Support',contact_value TEXT NOT NULL DEFAULT '',updated_at TIMESTAMPTZ NOT NULL DEFAULT now());
+INSERT INTO support_contact(id) VALUES(1) ON CONFLICT(id) DO NOTHING;
+CREATE TABLE IF NOT EXISTS app_migrations(key TEXT PRIMARY KEY,applied_at TIMESTAMPTZ NOT NULL DEFAULT now());
+`); for(const [k,[a,n]] of Object.entries(NETS))await pool.query('INSERT INTO payment_methods(network,asset,address,enabled) VALUES($1,$2,$3,false) ON CONFLICT(network) DO NOTHING',[k,a,'']); const migration=await pool.query("INSERT INTO app_migrations(key) VALUES('restore-configured-payment-networks-v1') ON CONFLICT DO NOTHING RETURNING key"); if(migration.rowCount)await pool.query("UPDATE payment_methods SET enabled=true,updated_at=now() WHERE length(trim(address))>0"); }
+function sessionToken(req){
+ const bearer=(req.get('authorization')||'').replace(/^Bearer\s+/i,'').trim();
+ if(bearer)return bearer;
+ const cookies=String(req.headers.cookie||'').split(';');
+ for(const part of cookies){const i=part.indexOf('=');if(i<0)continue;if(part.slice(0,i).trim()==='sc_session')return decodeURIComponent(part.slice(i+1).trim());}
+ return '';
+}
+function setSessionCookie(req,res,token){
+ const secure=process.env.NODE_ENV==='production'||req.secure||req.get('x-forwarded-proto')==='https';
+ res.setHeader('Set-Cookie',`sc_session=${encodeURIComponent(token)}; HttpOnly; Path=/; Max-Age=2147483647; Expires=${new Date(Date.now()+2147483647000).toUTCString()}; SameSite=Lax${secure?'; Secure':''}`);
+}
+function clearSessionCookie(req,res){
+ const secure=process.env.NODE_ENV==='production'||req.secure||req.get('x-forwarded-proto')==='https';
+ res.setHeader('Set-Cookie',`sc_session=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax${secure?'; Secure':''}`);
+}
+function cookieValue(req,name){for(const part of String(req.headers.cookie||'').split(';')){const i=part.indexOf('=');if(i>0&&part.slice(0,i).trim()===name)return decodeURIComponent(part.slice(i+1).trim())}return ''}
+function setAdminCookie(req,res,token){const secure=process.env.NODE_ENV==='production'||req.secure||req.get('x-forwarded-proto')==='https';res.setHeader('Set-Cookie',`sc_admin_session=${encodeURIComponent(token)}; HttpOnly; Path=/; Max-Age=2147483647; Expires=${new Date(Date.now()+2147483647000).toUTCString()}; SameSite=Strict${secure?'; Secure':''}`)}
+function clearAdminCookie(req,res){const secure=process.env.NODE_ENV==='production'||req.secure||req.get('x-forwarded-proto')==='https';res.setHeader('Set-Cookie',`sc_admin_session=; HttpOnly; Path=/; Max-Age=0; SameSite=Strict${secure?'; Secure':''}`)}
+function safeEqual(a,b){const x=Buffer.from(String(a)),y=Buffer.from(String(b));return x.length===y.length&&x.length>0&&crypto.timingSafeEqual(x,y)}
+async function auth(req,res,next){try{const token=sessionToken(req);if(!token)return res.status(401).json({error:'Please log in to continue'});const tokenHash=sha(token);const q=await pool.query('SELECT s.member_id,m.uid FROM auth_sessions s JOIN members m ON m.id=s.member_id WHERE s.token_hash=$1 AND s.expires_at>now() AND m.status=$2',[tokenHash,'active']);if(!q.rowCount)return res.status(401).json({error:'Session expired or account disabled. Please log in again.'});await pool.query("UPDATE auth_sessions SET expires_at=now()+interval '100 years' WHERE token_hash=$1",[tokenHash]);setSessionCookie(req,res,token);req.sessionHash=tokenHash;req.member={memberId:q.rows[0].member_id,uid:q.rows[0].uid};next()}catch(e){console.error('Member authentication failed:',e.message);res.status(503).json({error:'Authentication service unavailable'})}}
+async function admin(req,res,next){try{const cookie=cookieValue(req,'sc_admin_session');if(cookie){const h=sha(cookie),q=await pool.query('SELECT actor FROM admin_sessions WHERE token_hash=$1 AND expires_at>now()',[h]);if(q.rowCount){req.adminSessionHash=h;req.adminActor=q.rows[0].actor;return next()}}const supplied=req.get('x-admin-token')||'';const expected=process.env.ADMIN_API_TOKEN||'';if(!expected||!safeEqual(supplied,expected))return res.status(401).json({error:'Admin authentication failed'});req.adminActor=process.env.ADMIN_ACTOR||'admin';next()}catch(e){console.error('Admin authentication failed:',e.message);res.status(503).json({error:'Admin authentication service unavailable'})}}
+const limiter=rateLimit({windowMs:15*60*1000,limit:30,standardHeaders:true,legacyHeaders:false});
+app.use('/uploads',express.static(uploadDir,{dotfiles:'deny',index:false})); app.use(express.static(path.join(__dirname,'public')));
+app.get('/health',async(req,res)=>{try{await pool.query('SELECT 1');res.json({ok:true,service:'SEX-CHAT',version:'7.0.0',database:'connected'})}catch(e){res.status(503).json({ok:false,database:'unavailable'})}});
+app.post('/api/auth/register',limiter,async(req,res)=>{const c=await pool.connect();try{
+ const email=String(req.body.email||'').trim().toLowerCase(),username=String(req.body.username||'').trim(),password=String(req.body.password||'');
+ if(!/^\S+@\S+\.\S+$/.test(email)||username.length<3||username.length>40||password.length<12||password.length>200)return res.status(400).json({error:'Enter a valid email, username (3–40 characters) and password (12+ characters)'});
+ const uid='SC'+crypto.randomBytes(6).toString('hex').toUpperCase(),hash=await bcrypt.hash(password,12);
+ await c.query('BEGIN');
+ const q=await c.query('INSERT INTO members(uid,email,username,password_hash,registration_ip) VALUES($1,$2,$3,$4,$5) RETURNING id,uid,email,username',[uid,email,username,hash,ip(req)]);
+ await c.query('INSERT INTO wallets(member_id) VALUES($1)',[q.rows[0].id]);
+ const token=crypto.randomBytes(32).toString('base64url');
+ await c.query(`INSERT INTO auth_sessions(token_hash,member_id,expires_at) VALUES($1,$2,now()+interval '100 years')`,[sha(token),q.rows[0].id]);
+ await c.query('COMMIT');setSessionCookie(req,res,token);res.status(201).json({ok:true,member:{uid,email,username},authenticated:true});
+ }catch(e){await c.query('ROLLBACK').catch(()=>{});console.error('Registration failed:',e.message);if(e.code==='23505')return res.status(409).json({error:'This email is already registered. Please log in.'});res.status(500).json({error:'Could not create account. Please try again.'})}finally{c.release()}});
+app.post('/api/auth/login',limiter,async(req,res)=>{try{
+ const email=String(req.body.email||'').trim().toLowerCase(),password=String(req.body.password||'');
+ if(!email||!password)return res.status(400).json({error:'Enter your email and password'});
+ const q=await pool.query('SELECT id,uid,email,username,password_hash,status FROM members WHERE email=$1',[email]);
+ if(!q.rowCount||q.rows[0].status!=='active'||!await bcrypt.compare(password,q.rows[0].password_hash))return res.status(401).json({error:'Email or password is incorrect'});
+ await pool.query('INSERT INTO wallets(member_id) VALUES($1) ON CONFLICT(member_id) DO NOTHING',[q.rows[0].id]);
+ const token=crypto.randomBytes(32).toString('base64url');
+ await pool.query(`INSERT INTO auth_sessions(token_hash,member_id,expires_at) VALUES($1,$2,now()+interval '100 years')`,[sha(token),q.rows[0].id]);
+ setSessionCookie(req,res,token);res.json({ok:true,authenticated:true,member:{uid:q.rows[0].uid,email:q.rows[0].email,username:q.rows[0].username}});
+ }catch(e){console.error('Login failed:',e.message);res.status(503).json({error:'Login service temporarily unavailable'})}});
+app.post('/api/auth/logout',auth,async(req,res)=>{try{await pool.query('DELETE FROM auth_sessions WHERE token_hash=$1',[req.sessionHash]);clearSessionCookie(req,res);res.json({ok:true})}catch(e){res.status(500).json({error:'Could not log out'})}});
+app.get('/api/me',auth,async(req,res)=>{try{const q=await pool.query('SELECT m.uid,m.email,m.username,w.balance FROM members m JOIN wallets w ON w.member_id=m.id WHERE m.id=$1',[req.member.memberId]);if(!q.rowCount)return res.status(404).json({error:'Member not found'});res.json({ok:true,member:q.rows[0]})}catch(e){console.error('Load member failed:',e.message);res.status(503).json({error:'Could not load member account'})}});
+app.get('/api/deposits/networks',async(req,res)=>{try{const q=await pool.query("SELECT network,asset,address,qr_path,enabled FROM payment_methods WHERE enabled=true AND length(trim(address))>0 ORDER BY CASE network WHEN 'USDT-TRC20' THEN 1 WHEN 'ETH-ERC20' THEN 2 WHEN 'BNB-BEP20' THEN 3 WHEN 'BTC' THEN 4 ELSE 5 END");res.json({networks:q.rows})}catch(e){console.error('Load deposit networks failed:',e.message);res.status(503).json({error:'Could not load payment networks'})}});
+app.post('/api/deposits',auth,upload.single('screenshot'),async(req,res)=>{const c=await pool.connect();let committed=false;try{const network=String(req.body.network||''),txid=String(req.body.txid||'').trim(),amount=String(req.body.amount||'');if(!NETS[network]||!/^\d+(\.\d{1,10})?$/.test(amount)||Number(amount)<=0||!txid||txid.length<12||!req.file)throw new Error('Provide a valid amount, supported network, TxID and payment screenshot');const [asset]=NETS[network];const order='DEP-'+new Date().toISOString().slice(0,10).replace(/-/g,'')+'-'+crypto.randomBytes(4).toString('hex').toUpperCase();await c.query('BEGIN');const pm=await c.query('SELECT enabled FROM payment_methods WHERE network=$1',[network]);if(!pm.rows[0]?.enabled)throw new Error('This deposit network is currently disabled');const q=await c.query(`INSERT INTO deposits(order_no,member_id,amount,asset,network,txid,screenshot_path,submit_ip) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,[order,req.member.memberId,amount,asset,network,txid,'/uploads/'+req.file.filename,ip(req)]);await c.query('COMMIT');committed=true;await notifyTelegram(q.rows[0],req.member.uid);res.status(201).json({ok:true,order:q.rows[0],message:'Deposit proof submitted. Your wallet will be credited after admin verification.'})}catch(e){await c.query('ROLLBACK').catch(()=>{});if(req.file&&!committed){try{fs.unlinkSync(path.join(uploadDir,req.file.filename))}catch{}}console.error('Deposit submission failed:',e.message);res.status(e.code==='23505'?409:400).json({error:e.code==='23505'?'This transaction ID has already been submitted.':(e.message||'Deposit submission failed')})}finally{c.release()}});
+async function notifyTelegram(d,uid){const token=process.env.TELEGRAM_BOT_TOKEN;if(!token)return;const targets=[process.env.TELEGRAM_GROUP_CHAT_ID,process.env.TELEGRAM_ADMIN_CHAT_ID].filter(Boolean);const text=`SEX-CHAT NEW DEPOSIT\nOrder: ${d.order_no}\nUID: ${uid}\nAmount: ${d.amount} ${d.asset}\nNetwork: ${d.network}\nTxID: ${d.txid}\nIP: ${d.submit_ip}\nTime: ${d.submitted_at}\nStatus: PENDING`;for(const chat_id of targets){try{const url=`https://api.telegram.org/bot${token}/sendPhoto`;const form=new FormData();form.append('chat_id',chat_id);form.append('caption',text);const filename=d.screenshot_path.split('/').pop();form.append('photo',new Blob([fs.readFileSync(path.join(uploadDir,filename))],{type:'image/jpeg'}),filename);await fetch(url,{method:'POST',body:form})}catch(e){console.error('Telegram notification failed',e.message)}}}
+app.get('/api/deposits/mine',auth,async(req,res)=>{const q=await pool.query('SELECT order_no,amount,asset,network,txid,status,submitted_at,reviewed_at,rejection_reason FROM deposits WHERE member_id=$1 ORDER BY id DESC LIMIT 100',[req.member.memberId]);res.json({orders:q.rows})});
+app.get('/api/wallet',auth,async(req,res)=>{const w=await pool.query('SELECT balance FROM wallets WHERE member_id=$1',[req.member.memberId]);const l=await pool.query('SELECT type,amount,balance_before,balance_after,reason,created_at FROM ledger WHERE member_id=$1 ORDER BY id DESC LIMIT 100',[req.member.memberId]);res.json({balance:w.rows[0]?.balance||'0',ledger:l.rows})});
+app.post('/api/admin/session',limiter,async(req,res)=>{try{const supplied=String(req.get('x-admin-token')||req.body?.token||''),expected=process.env.ADMIN_API_TOKEN||'';if(!expected||!safeEqual(supplied,expected))return res.status(401).json({error:'Admin API token is incorrect'});const token=crypto.randomBytes(48).toString('base64url'),actor=process.env.ADMIN_ACTOR||'admin';await pool.query("INSERT INTO admin_sessions(token_hash,actor,expires_at) VALUES($1,$2,now()+interval '100 years')",[sha(token),actor]);setAdminCookie(req,res,token);res.json({ok:true,authenticated:true,actor})}catch(e){console.error('Admin session creation failed:',e.message);res.status(503).json({error:'Could not create admin session'})}});
+app.get('/api/admin/session',admin,(req,res)=>res.json({ok:true,authenticated:true,actor:req.adminActor}));
+app.delete('/api/admin/session',async(req,res)=>{try{const token=cookieValue(req,'sc_admin_session');if(token)await pool.query('DELETE FROM admin_sessions WHERE token_hash=$1',[sha(token)]);clearAdminCookie(req,res);res.json({ok:true})}catch(e){res.status(500).json({error:'Could not end admin session'})}});
+app.get('/api/admin/deposits',admin,async(req,res)=>{const status=String(req.query.status||'pending');const q=await pool.query(`SELECT d.*,m.uid,m.email FROM deposits d JOIN members m ON m.id=d.member_id WHERE ($1='all' OR d.status=$1) ORDER BY d.submitted_at DESC LIMIT 500`,[status]);res.json({orders:q.rows})});
+app.post('/api/admin/deposits/:id/review',admin,async(req,res)=>{const decision=req.body.decision,reason=String(req.body.reason||'').slice(0,500);if(!['approve','reject'].includes(decision)||decision==='reject'&&!reason)return res.status(400).json({error:'Choose approve or reject; rejection requires a reason'});const c=await pool.connect();try{await c.query('BEGIN');const q=await c.query('SELECT * FROM deposits WHERE id=$1 FOR UPDATE',[req.params.id]);if(!q.rowCount)throw new Error('Order not found');const d=q.rows[0];if(d.status!=='pending')throw new Error('Order has already been reviewed');if(decision==='approve'){const w=await c.query('SELECT balance FROM wallets WHERE member_id=$1 FOR UPDATE',[d.member_id]);const before=Number(w.rows[0].balance),amount=Number(d.amount),after=before+amount;await c.query('UPDATE wallets SET balance=$1,updated_at=now() WHERE member_id=$2',[after,d.member_id]);await c.query(`INSERT INTO ledger(member_id,deposit_id,type,amount,balance_before,balance_after,reason,actor,idempotency_key) VALUES($1,$2,'deposit',$3,$4,$5,$6,$7,$8)`,[d.member_id,d.id,amount,before,after,'Manually approved deposit '+d.order_no,req.adminActor,'deposit:'+d.id]);await c.query(`UPDATE deposits SET status='approved',reviewed_by=$1,reviewed_at=now() WHERE id=$2`,[req.adminActor,d.id])}else await c.query(`UPDATE deposits SET status='rejected',reviewed_by=$1,reviewed_at=now(),rejection_reason=$2 WHERE id=$3`,[req.adminActor,reason,d.id]);await c.query('INSERT INTO admin_audit(actor,action,target,details) VALUES($1,$2,$3,$4)',[req.adminActor,'deposit_'+decision,d.order_no,{reason}]);await c.query('COMMIT');res.json({ok:true,status:decision==='approve'?'approved':'rejected'})}catch(e){await c.query('ROLLBACK');res.status(400).json({error:e.message})}finally{c.release()}});
+app.post('/api/admin/wallet-adjustment',admin,async(req,res)=>{const uid=String(req.body.uid||''),amount=Number(req.body.amount),direction=req.body.direction,reason=String(req.body.reason||'').trim();if(!uid||!Number.isFinite(amount)||amount<=0||!['credit','debit'].includes(direction)||reason.length<5)return res.status(400).json({error:'UID, positive amount, direction and reason (5+ chars) required'});const c=await pool.connect();try{await c.query('BEGIN');const m=await c.query('SELECT id,uid FROM members WHERE uid=$1 OR lower(email)=lower($1) ORDER BY CASE WHEN uid=$1 THEN 0 ELSE 1 END LIMIT 1 FOR UPDATE',[uid]);if(!m.rowCount)throw new Error('Member not found. Enter the exact member UID or registered email.');const w=await c.query('SELECT balance FROM wallets WHERE member_id=$1 FOR UPDATE',[m.rows[0].id]);const before=Number(w.rows[0].balance),delta=direction==='credit'?amount:-amount,after=before+delta;if(after<0)throw new Error('Insufficient wallet balance');await c.query('UPDATE wallets SET balance=$1,updated_at=now() WHERE member_id=$2',[after,m.rows[0].id]);await c.query(`INSERT INTO ledger(member_id,type,amount,balance_before,balance_after,reason,actor,idempotency_key) VALUES($1,$2,$3,$4,$5,$6,$7,$8)`,[m.rows[0].id,direction==='credit'?'admin_credit':'admin_debit',delta,before,after,reason,req.adminActor,crypto.randomUUID()]);await c.query('INSERT INTO admin_audit(actor,action,target,details) VALUES($1,$2,$3,$4)',[req.adminActor,'wallet_'+direction,m.rows[0].uid,{amount,reason,before,after}]);await c.query('COMMIT');res.json({ok:true,balance:after})}catch(e){await c.query('ROLLBACK');res.status(400).json({error:e.message})}finally{c.release()}});
+app.get('/api/admin/wallet-ledger',admin,async(req,res)=>{const q=await pool.query(`SELECT l.*,m.uid FROM ledger l JOIN members m ON m.id=l.member_id ORDER BY l.id DESC LIMIT 500`);res.json({entries:q.rows})});
+// Compatibility API used by the Crypto Addresses admin page (including QR previews).
+app.get('/api/admin/payment-addresses',admin,async(req,res)=>{
+ const q=await pool.query('SELECT network,address,qr_path,enabled FROM payment_methods ORDER BY network');
+ const addresses={},qrCodes={},enabled={};
+ for(const row of q.rows){
+  addresses[row.network]=row.address||'';enabled[row.network]=!!row.enabled;
+  if(row.qr_path&&row.qr_path.startsWith('/uploads/')){
+   const file=path.join(uploadDir,path.basename(row.qr_path));
+   try{const data=fs.readFileSync(file);const ext=path.extname(file).toLowerCase();const mime=ext==='.jpg'||ext==='.jpeg'?'image/jpeg':ext==='.webp'?'image/webp':'image/png';qrCodes[row.network]=`data:${mime};base64,${data.toString('base64')}`;}catch{}
+  }
+ }
+ res.json({addresses,qrCodes,enabled});
+});
+app.post('/api/admin/payment-addresses',admin,async(req,res)=>{
+ const addresses=req.body.addresses&&typeof req.body.addresses==='object'?req.body.addresses:{};
+ const qrCodes=req.body.qrCodes&&typeof req.body.qrCodes==='object'?req.body.qrCodes:{};
+ const enabled=req.body.enabled&&typeof req.body.enabled==='object'?req.body.enabled:{};
+ const c=await pool.connect();const savedFiles=[];
+ try{
+  await c.query('BEGIN');
+  for(const network of Object.keys(NETS)){
+   const address=String(addresses[network]??'').trim();
+   if(address.length>200)throw new Error('Address is too long for '+network);
+   let qrPath=null;
+   const dataUrl=qrCodes[network];
+   if(dataUrl){
+    if(typeof dataUrl!=='string')throw new Error('Invalid QR image for '+network);
+    const m=dataUrl.match(/^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/);
+    if(!m)throw new Error('QR image must be PNG, JPG or WEBP for '+network);
+    const bytes=Buffer.from(m[2],'base64');
+    if(!bytes.length||bytes.length>1024*1024)throw new Error('QR image exceeds 1 MB for '+network);
+    const ext=m[1]==='jpeg'?'jpg':m[1];const filename='qr-'+network.toLowerCase()+'-'+crypto.randomUUID()+'.'+ext;
+    fs.writeFileSync(path.join(uploadDir,filename),bytes,{flag:'wx'});savedFiles.push(path.join(uploadDir,filename));qrPath='/uploads/'+filename;
+   }
+   const isEnabled=Object.prototype.hasOwnProperty.call(enabled,network)?!!enabled[network]:address.length>0;
+   if(isEnabled&&!address)throw new Error('Enter a deposit address before enabling '+network);
+   if(qrPath)await c.query('UPDATE payment_methods SET address=$1,qr_path=$2,enabled=$3,updated_at=now() WHERE network=$4',[address,qrPath,isEnabled,network]);
+   else await c.query('UPDATE payment_methods SET address=$1,enabled=$2,updated_at=now() WHERE network=$3',[address,isEnabled,network]);
+  }
+  await c.query('INSERT INTO admin_audit(actor,action,target,details) VALUES($1,$2,$3,$4)',[req.adminActor,'payment_addresses_update','all_networks',{networks:Object.keys(NETS)}]);
+  await c.query('COMMIT');res.json({ok:true,message:'Addresses and QR configuration saved'});
+ }catch(e){await c.query('ROLLBACK');for(const f of savedFiles){try{fs.unlinkSync(f)}catch{}}res.status(400).json({error:e.message});}
+ finally{c.release();}
+});
+app.get('/api/admin/payment-methods',admin,async(req,res)=>{const q=await pool.query('SELECT * FROM payment_methods ORDER BY network');res.json({methods:q.rows})});
+app.post('/api/admin/payment-methods',admin,async(req,res)=>{const {network,address,enabled}=req.body;if(!NETS[network]||typeof address!=='string'||address.length>200)return res.status(400).json({error:'Invalid network or address'});await pool.query('UPDATE payment_methods SET address=$1,enabled=$2,updated_at=now() WHERE network=$3',[address.trim(),!!enabled,network]);await pool.query('INSERT INTO admin_audit(actor,action,target,details) VALUES($1,$2,$3,$4)',[req.adminActor,'payment_method_update',network,{enabled:!!enabled}]);res.json({ok:true})});
+function supportContactUrl(type,value){const v=String(value||'').trim();if(type==='whatsapp'){const n=v.replace(/[^0-9]/g,'');return n?'https://wa.me/'+n:''}if(type==='telegram'){if(/^https:\/\/(t\.me|telegram\.me)\//i.test(v))return v;const u=v.replace(/^@/,'').replace(/[^A-Za-z0-9_]/g,'');return u?'https://t.me/'+u:''}if(type==='phone'){const n=v.replace(/[^0-9+]/g,'');return n?'tel:'+n:''}if(type==='email')return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)?'mailto:'+v:'';if(type==='website'){try{const u=new URL(v);return u.protocol==='https:'?u.href:''}catch{return ''}}return ''}
+app.get('/api/support/contact',async(req,res)=>{try{const q=await pool.query('SELECT enabled,contact_type,display_label,contact_value FROM support_contact WHERE id=1');const c=q.rows[0]||{};res.json({enabled:!!c.enabled,type:c.contact_type||'telegram',label:c.display_label||'Contact Support',value:c.contact_value||'',url:c.enabled?supportContactUrl(c.contact_type,c.contact_value):''})}catch(e){console.error('Load support contact failed:',e.message);res.status(503).json({error:'Support contact unavailable'})}});
+app.get('/api/admin/support-contact',admin,async(req,res)=>{const q=await pool.query('SELECT enabled,contact_type,display_label,contact_value FROM support_contact WHERE id=1');res.json({contact:q.rows[0]||{enabled:false,contact_type:'telegram',display_label:'Contact Support',contact_value:''}})});
+app.post('/api/admin/support-contact',admin,async(req,res)=>{const type=String(req.body.type||'telegram'),label=String(req.body.label||'Contact Support').trim().slice(0,50),value=String(req.body.value||'').trim().slice(0,300),enabled=!!req.body.enabled;if(!['whatsapp','telegram','phone','email','website'].includes(type)||!label||enabled&&!supportContactUrl(type,value))return res.status(400).json({error:'Choose a supported contact type and enter a valid contact value before enabling it'});await pool.query('UPDATE support_contact SET enabled=$1,contact_type=$2,display_label=$3,contact_value=$4,updated_at=now() WHERE id=1',[enabled,type,label,value]);await pool.query('INSERT INTO admin_audit(actor,action,target,details) VALUES($1,$2,$3,$4)',[req.adminActor,'support_contact_update',type,{enabled,label,value}]);res.json({ok:true,message:'Customer support contact saved'})});
+app.get('/api/admin/members',admin,async(req,res)=>{const q=await pool.query('SELECT m.uid,m.email,m.username,m.status,m.registration_ip,m.created_at,w.balance FROM members m JOIN wallets w ON w.member_id=m.id ORDER BY m.id DESC LIMIT 500');res.json({members:q.rows})});
+app.get('/api/admin/audit',admin,async(req,res)=>{const q=await pool.query('SELECT * FROM admin_audit ORDER BY id DESC LIMIT 500');res.json({logs:q.rows})});
+// Provider live listing integration retained from V6; affiliate API availability/response depends on provider access.
+let cbCache={status:'not-fetched',count:0,rooms:[],error:null};function safeCbUrl(s){try{const u=new URL(s);return u.protocol==='https:'&&u.hostname==='chaturbate.com'&&u.pathname.startsWith('/api/public/affiliates/onlinerooms/')}catch{return false}}
+app.get('/api/providers/chaturbate/rooms',(req,res)=>res.json(cbCache));app.post('/api/admin/providers/chaturbate/test',admin,async(req,res)=>{try{const u=process.env.CHATURBATE_API_URL||'https://chaturbate.com/api/public/affiliates/onlinerooms/?wm=KU6NF&client_ip=request_ip';if(!safeCbUrl(u))throw new Error('Invalid official API URL');const r=await fetch(u,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(20000)});if(!r.ok)throw new Error('Provider HTTP '+r.status);const j=await r.json();const arr=Array.isArray(j)?j:(j.rooms||j.results||j.data||[]);cbCache={status:'connected',count:arr.length,rooms:arr,error:null};res.json({ok:true,count:arr.length,preview:arr.slice(0,3)})}catch(e){cbCache={...cbCache,status:'error',error:e.message};res.status(502).json({ok:false,error:e.message})}});
+const {fetchStripcashModels}=require('./providers/stripcash');app.post('/api/admin/providers/stripcash/refresh',admin,async(req,res)=>{try{res.json(await fetchStripcashModels())}catch(e){res.status(502).json({error:e.message})}});
+
+// BongaCash Models Online V2 integration. The URL is environment-backed for
+// persistence; an admin-saved override lasts until this process restarts.
+let bongaRuntimeUrl = '';
+let bongaCache = { status: 'not-configured', count: 0, models: [], error: null, fetchedAt: null };
+let bongaRefreshPromise = null;
+let bongaLastAttemptAt = 0;
+function currentBongaUrl() { return bongaRuntimeUrl || process.env.BONGACASH_MODELS_URL || ''; }
+async function refreshBongaCash() {
+  if (bongaRefreshPromise) return bongaRefreshPromise;
+  bongaLastAttemptAt = Date.now();
+  bongaRefreshPromise = (async () => {
+    const url = currentBongaUrl();
+    if (!url) throw new Error('BONGACASH_MODELS_URL is not configured. Add the generated JSON URL in Railway Variables.');
+    const data = await fetchBongaCashModels({ url, limit: 50 });
+    bongaCache = { ...data, error: null };
+    io.emit('provider:bongacash:rooms', { count: data.count, fetchedAt: data.fetchedAt });
+    return bongaCache;
+  })().catch(error => {
+    bongaCache = { ...bongaCache, status: 'error', error: error.message };
+    throw error;
+  }).finally(() => { bongaRefreshPromise = null; });
+  return bongaRefreshPromise;
+}
+app.get('/api/providers/bongacash/rooms', async (req, res) => {
+  const refreshWindowMs = Math.max(60000, Math.min(3600000, Number(process.env.BONGACASH_REFRESH_MS) || 300000));
+  const isStale = !bongaCache.fetchedAt || (Date.now() - Date.parse(bongaCache.fetchedAt) > refreshWindowMs);
+  if (isStale && currentBongaUrl() && !bongaRefreshPromise && Date.now() - bongaLastAttemptAt >= refreshWindowMs) refreshBongaCash().catch(() => {});
+  res.json({ provider: 'bongacash', status: bongaCache.status, count: bongaCache.count, models: bongaCache.models || [], fetchedAt: bongaCache.fetchedAt, stale: isStale, error: bongaCache.error });
+});
+app.get('/api/admin/providers/bongacash/config', admin, (req, res) => {
+  res.json({ configured: !!currentBongaUrl(), url: currentBongaUrl(), source: bongaRuntimeUrl ? 'runtime' : (process.env.BONGACASH_MODELS_URL ? 'railway-variable' : 'missing'), limit: 50, refreshMs: Number(process.env.BONGACASH_REFRESH_MS) || 300000, status: bongaCache.status, count: bongaCache.count, fetchedAt: bongaCache.fetchedAt, error: bongaCache.error });
+});
+app.post('/api/admin/providers/bongacash/config', admin, (req, res) => {
+  try {
+    const url = String(req.body?.url || '').trim();
+    validateModelsUrl(url);
+    bongaRuntimeUrl = url;
+    bongaCache = { status: 'configured', count: 0, models: [], error: null, fetchedAt: null };
+    res.json({ ok: true, message: 'BongaCash URL saved for this server process. Add BONGACASH_MODELS_URL in Railway Variables to keep it after redeploy/restart.', persistent: false });
+  } catch (error) { res.status(400).json({ error: error.message }); }
+});
+app.post('/api/admin/providers/bongacash/test', admin, async (req, res) => {
+  try {
+    const data = await refreshBongaCash();
+    res.json({ ok: true, provider: 'bongacash', count: data.count, requestedLimit: data.requestedLimit, fetchedAt: data.fetchedAt, preview: data.models.slice(0, 3) });
+  } catch (error) { res.status(502).json({ ok: false, error: error.message, cachedCount: bongaCache.count }); }
+});
+app.post('/api/admin/providers/bongacash/refresh', admin, async (req, res) => {
+  try {
+    const data = await refreshBongaCash();
+    res.json({ ok: true, count: data.count, fetchedAt: data.fetchedAt });
+  } catch (error) { res.status(502).json({ ok: false, error: error.message, cachedCount: bongaCache.count }); }
+});
+const bongaRefreshMs = Math.max(60000, Math.min(3600000, Number(process.env.BONGACASH_REFRESH_MS) || 300000));
+setInterval(() => { if (currentBongaUrl()) refreshBongaCash().catch(error => console.error('BongaCash refresh failed:', error.message)); }, bongaRefreshMs).unref();
+
+app.use((err,req,res,next)=>{console.error(err);res.status(400).json({error:'Request failed'})});
+const port=Number(process.env.PORT||3000);init().then(()=>server.listen(port,'0.0.0.0',()=>console.log('SEX-CHAT V7 listening on '+port))).catch(e=>{console.error('Database initialization failed:',e);process.exit(1)});
