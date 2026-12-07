@@ -108,6 +108,33 @@ body.light .chat .chatinput input::placeholder{color:#e0c9dc}
 .special-detail h1{color:#ffe0a0}
 @media(max-width:760px){.wallet-gold-banner{grid-template-columns:1fr}.wallet-gold-banner .gold-mark{display:none}.member-specials-grid{grid-template-columns:1fr}}
 
+
+/* Wallet Gold banner rebuilt from the supplied reference with editable English copy. */
+.wallet-gold-banner{grid-template-columns:220px minmax(0,1fr);min-height:230px;padding:14px 26px;background:linear-gradient(110deg,#080808,#171016 60%,#2b1018);overflow:hidden}
+.wallet-gold-banner .gold-art{width:100%;height:195px;object-fit:contain;filter:drop-shadow(0 0 14px #e8b13d55)}
+.wallet-gold-banner .gold-copy{border-left:2px solid #b77a27;padding:12px 0 12px 28px}
+.wallet-gold-banner .gold-copy h2{font-size:clamp(22px,2.2vw,32px);line-height:1.25}
+.wallet-gold-banner .gold-copy p{font-size:clamp(15px,1.5vw,21px);line-height:1.65}
+.crypto-choices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:10px 0 15px}
+.crypto-choice{display:flex;align-items:center;gap:10px;justify-content:flex-start;padding:12px;border:1px solid #765b37;border-radius:10px;background:linear-gradient(135deg,#151319,#271b19);color:#fff;font-weight:800;cursor:pointer;min-width:0}
+.crypto-choice img{width:30px;height:30px;object-fit:contain;border-radius:50%;background:#fff}
+.crypto-choice.active{outline:2px solid #f1c65f;border-color:#f1c65f;background:linear-gradient(135deg,#3a2511,#501728)}
+.crypto-choice:focus-visible{outline:3px solid #ffe08a;outline-offset:2px}
+.crypto-network-label{display:block;margin:8px 0 5px;color:#ffe1a6;font-weight:700}
+.welcome-dialog{width:min(900px,100%);padding:0;overflow:hidden;border:2px solid #ffb33e;background:linear-gradient(135deg,#5b146f,#21102d 55%,#d84a20);box-shadow:0 0 36px #ff9b3566}
+.welcome-layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(260px,.9fr);min-height:500px;color:#fff}
+.welcome-copy{padding:30px 28px;display:flex;flex-direction:column;justify-content:center}
+.welcome-copy .welcome-kicker{font-size:12px;letter-spacing:2px;color:#ffe28a;font-weight:900}
+.welcome-copy h2{font-size:clamp(26px,3vw,38px);line-height:1.12;margin:12px 0;color:#fff}
+.welcome-copy p{color:#fff1d9;line-height:1.55;font-size:15px}
+.welcome-copy .field{background:#fff;color:#24152b;border:0;padding:13px;margin:7px 0}
+.welcome-copy .field::placeholder{color:#6b6170}
+.welcome-copy .welcome-primary{width:100%;margin-top:10px;padding:14px;border-radius:30px;background:linear-gradient(90deg,#7b13c8,#b629f0);border:1px solid #ffb7f5;box-shadow:0 5px 20px #d12cff66;font-size:17px}
+.welcome-copy .welcome-secondary{background:none;border:0;color:#ffe18a;text-decoration:underline;cursor:pointer;margin-top:14px;font-weight:700}
+.welcome-photo{min-height:500px;background:#2b1531 url('/assets/welcome-model.webp') center 24%/cover no-repeat}
+.welcome-close{position:absolute;right:14px;top:10px;z-index:3;color:#fff;background:#180d1c99;border-radius:50%;width:34px;height:34px;font-size:24px}
+@media(max-width:700px){.wallet-gold-banner{grid-template-columns:1fr;padding:16px}.wallet-gold-banner .gold-art{height:130px}.wallet-gold-banner .gold-copy{border-left:0;border-top:1px solid #b77a27;padding:15px 0 0}.crypto-choices{grid-template-columns:repeat(2,minmax(0,1fr))}.welcome-layout{grid-template-columns:1fr}.welcome-photo{min-height:190px;grid-row:1;background-position:center 23%}.welcome-copy{padding:22px 18px}.welcome-dialog{max-height:92vh;overflow:auto}}
+
 </style></head><body>
 <header class="top"><div class="brand"><b>SEX</b>-CHAT</div><div class="topright"><button class="iconbtn" title="Toggle light/dark" onclick="toggleTheme()">◐</button><button class="btn alt" onclick="showPage('promotions')">Promotions</button><button class="btn alt" onclick="showPage('wallet')">Wallet <span id="topbal">$0.00</span></button><button class="btn alt" id="loginBtn" onclick="openAuth()">Log in</button><button class="btn" id="registerBtn" onclick="openAuth(true)">Register</button><button class="btn alt" id="accountBtn" style="display:none" onclick="showPage('wallet')">My account</button><button class="btn alt" id="logoutBtn" style="display:none" onclick="memberLogout()">Log out</button></div></header>
 <main class="wrap">
@@ -119,10 +146,10 @@ body.light .chat .chatinput input::placeholder{color:#e0c9dc}
 <div class="notice" style="margin-top:18px">Live room listings are supplied by authorized providers. BongaCash playback and chat stay inside the SEX-CHAT room using the provider-approved embedded room when available.</div></section>
 <section id="room" class="page"><div class="rowbar"><button class="chip" onclick="leaveRoom()">← Back to creators</button><div><h2 id="roomtitle">SEX-CHAT Live Room</h2><span class="muted" id="roomprovider">Authorized provider room</span></div><span class="muted" id="roomcount">0 viewers</span></div><div class="room-billingbar"><div class="room-billing-left"><span id="roomBillingStatus">Live viewing · $1 USD / minute</span><span class="room-hearts" id="roomHeartCount">♥ —</span></div><strong id="roomBalance">Wallet balance: $0.00</strong></div><div class="roomgrid"><div><div class="video" id="videoarea"><div><div style="font-size:40px">▶</div><b>Select a live room</b><p class="notice">The authorized live room will appear here.</p></div></div><section class="panel room-profile" id="roomProfile" style="display:none"></section></div><div class="panel chat"><div class="chathead" style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span>SEX-CHAT · ROOM CHAT</span><div style="display:flex;align-items:center;gap:8px"><span class="chip room-visitor-count" id="roomVisitorsButton" aria-live="polite">—</span><button class="btn private-invite" id="roomPrivateInvite" type="button" onclick="openPrivateChatOptions(pendingBongaModel)" disabled>Private Chat Invite</button></div></div><div class="notice" style="padding:8px 12px;border-bottom:1px solid var(--line)">SEX-CHAT preview chat. Messages entered here are not sent to the BongaCash creator because this provider embed does not expose an authorized chat API.</div><div class="messages" id="roommessages"><div class="msg"><b>DEMO PREVIEW</b> · Welcome to SEX-CHAT.</div><div class="msg"><b>DEMO PREVIEW</b> · Enjoy the authorized live room.</div><div class="msg"><b>DEMO PREVIEW</b> · Sample activity only; no real viewer identities are represented.</div></div><div class="actions" style="padding:8px 10px;border-top:1px solid var(--line)"><button type="button" onclick="insertRoomEmoji('😊')">😊</button><button type="button" onclick="insertRoomEmoji('❤️')">❤️</button><button type="button" onclick="insertRoomEmoji('👍')">👍</button><button type="button" onclick="insertRoomEmoji('🔥')">🔥</button></div><div class="chatinput"><input id="roommsg" placeholder="Write a local preview message…" onkeydown="if(event.key==='Enter')sendRoom()"><button class="btn" onclick="sendRoom()">Send</button></div></div></div></section>
 <section id="wallet" class="page wallet-page"><div class="rowbar"><button class="chip" onclick="showPage('home')">← Home</button><h2>My Wallet</h2></div>
-<div class="wallet-gold-banner"><div><h2>Buy tokens once and become a Gold Member!</h2><p>With <strong>Gold membership</strong>, you can enjoy <strong>private chats</strong>, connect with models, send them private messages, and discover all the benefits of Gold membership.</p></div><div class="gold-mark">✦<br><span style="font-size:19px;font-weight:900;letter-spacing:2px">GOLD</span></div></div>
+<div class="wallet-gold-banner"><img class="gold-art" src="/assets/gold-member-emblem.webp" alt="Gold Member emblem"><div class="gold-copy"><h2>Buy tokens once and become a Gold Member!</h2><p>With <strong>Gold membership</strong>, you can enjoy <strong>private chats</strong>, connect with models, send them private messages, and discover all the benefits of Gold membership.</p></div></div>
 <div class="panel"><div class="muted">Available balance</div><h1 id="walletbal">$0.00 USD</h1><div class="muted">Recent deposits: <span id="totaldep">$0.00</span> · Recent viewing spend: <span id="totalspent">$0.00</span></div></div>
 <div class="panel"><h3>Buy Virtual Currency</h3><label for="amount">Deposit amount (USD)</label><input class="field" type="number" id="amount" min="100" max="5000" step="0.01" value="100" oninput="updateCryptoEstimate()"><div class="muted">Minimum purchase: $100 · Maximum per transaction: $5,000 · Live viewing: $1 per minute</div>
-<h3>Choose cryptocurrency</h3><select class="field" id="depositNetwork" onchange="showDepositNetwork()"><option value="">Loading enabled cryptocurrencies…</option></select>
+<h3>Choose cryptocurrency</h3><div class="crypto-choices" id="cryptoChoices" role="group" aria-label="Choose cryptocurrency"><button type="button" class="crypto-choice" data-asset="BTC" onclick="selectCryptoAsset('BTC')"><img src="https://assets.coingecko.com/coins/images/1/large/bitcoin.png" alt="Bitcoin logo"><span>BTC</span></button><button type="button" class="crypto-choice" data-asset="BNB" onclick="selectCryptoAsset('BNB')"><img src="https://assets.coingecko.com/coins/images/825/large/bnb-icon2_2x.png" alt="BNB logo"><span>BNB</span></button><button type="button" class="crypto-choice" data-asset="ETH" onclick="selectCryptoAsset('ETH')"><img src="https://assets.coingecko.com/coins/images/279/large/ethereum.png" alt="Ethereum logo"><span>ETH</span></button><button type="button" class="crypto-choice" data-asset="USDT" onclick="selectCryptoAsset('USDT')"><img src="https://assets.coingecko.com/coins/images/325/large/Tether.png" alt="Tether logo"><span>USDT</span></button></div><label class="crypto-network-label" for="depositNetwork">Select payment network</label><select class="field" id="depositNetwork" onchange="showDepositNetwork()" disabled><option value="">Choose a cryptocurrency first</option></select>
 <div class="crypto-estimate"><span>Estimated cryptocurrency amount to pay</span><strong id="cryptoEstimate">Waiting for live exchange rate…</strong><small id="cryptoRateNote">Live market rates are retrieved automatically. Network fees may apply.</small></div>
 <div id="depositPaymentInfo" class="notice">Choose a cryptocurrency to view its deposit address and QR code.</div><label for="depositTxid">Blockchain transaction ID (TxID)</label><input class="field" id="depositTxid" placeholder="Paste your transaction hash / TxID"><label for="depositScreenshot">Upload payment screenshot</label><input class="field" id="depositScreenshot" type="file" accept="image/png,image/jpeg,image/webp"><button class="btn" style="margin-top:15px" onclick="createDeposit()">Buy Virtual Currency</button><div id="depositbox" class="notice"></div><p class="notice"><b>Important Payment Notice</b><br>Check the cryptocurrency and blockchain network carefully before sending funds. The displayed coin amount is an estimate based on the latest available market rate and does not include network fees. Your USD wallet balance is credited only after the payment is independently verified and approved.</p></div>
 <div class="panel"><h3>Deposit history</h3><div id="history" class="notice">No deposits yet.</div></div><div class="panel"><h3>Wallet activity</h3><div id="walletLedger" class="notice">Log in to view wallet activity.</div></div></section>
@@ -143,13 +170,35 @@ body.light .chat .chatinput input::placeholder{color:#e0c9dc}
 <div class="modal" id="modal"><div class="dialog"><button class="close" onclick="closeModal()">×</button><div id="modalbody"></div></div></div><div class="modal" id="privateChatModal"><div class="dialog private-dialog"><button class="close" onclick="closePrivateChat()" style="position:absolute;right:14px;top:10px;color:#fff;z-index:2">×</button><div id="privateChatOptions"></div></div></div>
 <script src="/socket.io/socket.io.js"></script><script>
 let coin='USDT-TRC20',balance=0,total=0,activeRoom='';let socket=null;let activeViewingSessionId='';let viewingHeartbeat=null;let roomMetricsInterval=null;let demoChatInterval=null;let walletActivityRows=[];let walletActivityPage=1;let pendingBongaModel=null;window.gender='female';try{if(window.io){socket=io();socket.on('connect',()=>console.log('SEX-CHAT realtime connected'));socket.on('room:message',m=>addMsg(m.username,m.text));socket.on('provider:chaturbate:rooms',d=>{if(document.getElementById('home').classList.contains('active'))loadChaturbateRooms()});socket.on('provider:bongacash:rooms',d=>{if(document.getElementById('home').classList.contains('active'))loadChaturbateRooms()});socket.on('support:reply',m=>appendSupport('Support: '+m.text));}}catch(e){}
-window.addEventListener('DOMContentLoaded',()=>{loadChaturbateRooms();setInterval(loadChaturbateRooms,60000);refreshMemberSession();loadDepositNetworks();loadMarketRates();loadPublicSupportContact();setInterval(refreshWalletBalance,5000);setInterval(loadMarketRates,60000);setInterval(()=>{if(currentMember&&document.getElementById('wallet')?.classList.contains('active')){loadDepositHistory();loadWalletLedger()}},15000)});
+window.addEventListener('DOMContentLoaded',()=>{loadChaturbateRooms();setInterval(loadChaturbateRooms,60000);refreshMemberSession();loadDepositNetworks();loadMarketRates();loadPublicSupportContact();setInterval(refreshWalletBalance,5000);setInterval(loadMarketRates,60000);setInterval(()=>{if(currentMember&&document.getElementById('wallet')?.classList.contains('active')){loadDepositHistory();loadWalletLedger()}},15000);setTimeout(showTimedWelcomePopup,5000)});
 window.addEventListener('pagehide',()=>{if(activeViewingSessionId){try{const blob=new Blob([JSON.stringify({sessionId:activeViewingSessionId})],{type:'application/json'});navigator.sendBeacon('/api/viewing/stop',blob)}catch(e){}}});
 
+async function showTimedWelcomePopup(){
+ if(currentMember||sessionStorage.getItem('sexchat_welcome_prompted')==='1')return;
+ // Re-check the persistent login cookie before deciding whether to show the visitor gate.
+ await refreshMemberSession();if(currentMember)return;
+ if(document.getElementById('modal').classList.contains('show'))return;
+ sessionStorage.setItem('sexchat_welcome_prompted','1');
+ const returning=localStorage.getItem('sexchat_registered_user')==='1';
+ const email=localStorage.getItem('sexchat_registered_email')||'';
+ const username=localStorage.getItem('sexchat_registered_name')||'there';
+ const body=document.getElementById('modalbody');
+ document.querySelector('#modal .dialog').classList.add('welcome-dialog');
+ const title=returning?`Welcome back, ${escapeWelcomeText(username)}!`:'Welcome to SEX-CHAT!';
+ const intro=returning?'Please log in to your account to continue exploring your favorite live rooms. Ready to log in now?':'Create your free account to discover live rooms, follow creators, and enjoy the SEX-CHAT community.';
+ const form=returning?`<input class="field" id="login-email" type="email" placeholder="Email address" autocomplete="username" value="${escapeWelcomeAttr(email)}"><input class="field" id="login-password" type="password" placeholder="Password" autocomplete="current-password"><button class="btn welcome-primary" onclick="submitLogin()">Log In</button><button class="welcome-secondary" onclick="switchWelcomeToRegister()">New to SEX-CHAT? Create a free account</button>`:`<input class="field" id="reg-username" placeholder="Choose a username" minlength="3" maxlength="40"><input class="field" id="reg-email" type="email" placeholder="Email address" autocomplete="email"><input class="field" id="reg-password" type="password" placeholder="Create a password (12+ characters)" minlength="12" maxlength="200" autocomplete="new-password"><button class="btn welcome-primary" onclick="submitRegistration()">Create Free Account</button><button class="welcome-secondary" onclick="switchWelcomeToLogin()">Already have an account? Log in</button>`;
+ body.innerHTML=`<button class="close welcome-close" onclick="closeModal()" aria-label="Close">×</button><div class="welcome-layout"><div class="welcome-copy"><span class="welcome-kicker">18+ CREATOR COMMUNITY</span><h2>${title}</h2><p>${intro}</p>${form}<p id="reg-result" class="notice"></p><p id="login-result" class="notice"></p><small class="notice">By continuing, you confirm that you are at least 18 years old.</small></div><div class="welcome-photo" role="img" aria-label="SEX-CHAT creator community"></div></div>`;
+ document.getElementById('modal').classList.add('show');
+}
+function escapeWelcomeText(value){return String(value||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function escapeWelcomeAttr(value){return escapeWelcomeText(value)}
+function resetWelcomeDialogStyle(){document.querySelector('#modal .dialog')?.classList.remove('welcome-dialog')}
+function switchWelcomeToRegister(){resetWelcomeDialogStyle();closeModal();openAuth(true)}
+function switchWelcomeToLogin(){resetWelcomeDialogStyle();closeModal();openAuth(false)}
 function showPage(id){if(id==='wallet'&&!currentMember){openAuth();return}document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.getElementById(id).classList.add('active');window.scrollTo(0,0);if(id==='wallet'){refreshMemberSession();loadDepositNetworks()}}
 function toggleTheme(){document.body.classList.toggle('light');}
 function openAuth(reg=false){
- const body=document.getElementById('modalbody');
+ resetWelcomeDialogStyle();const body=document.getElementById('modalbody');
  body.innerHTML=reg?`<h2>Create account</h2><input class="field" id="reg-username" placeholder="Username (3–40 characters)" minlength="3" maxlength="40" required><input class="field" id="reg-email" type="email" placeholder="Email address" autocomplete="email" required><input class="field" id="reg-password" type="password" placeholder="Password (12+ characters)" minlength="12" maxlength="200" autocomplete="new-password" required><button class="btn" onclick="submitRegistration()">Create account</button><p id="reg-result" class="notice"></p><p class="notice">Google · X · Telegram OAuth are separate sign-in options and are not enabled yet.</p>`:`<h2>Log in</h2><input class="field" id="login-email" type="email" placeholder="Email address" autocomplete="username"><input class="field" id="login-password" type="password" placeholder="Password" autocomplete="current-password"><button class="btn" onclick="submitLogin()">Log in</button><p id="login-result" class="notice"></p><p class="notice">Use the email and password you registered with.</p>`;
  document.getElementById('modal').classList.add('show');
 }
@@ -162,7 +211,7 @@ async function submitRegistration(){
  if(payload.password.length>200){result.textContent='Password is too long.';return}
  result.textContent='Creating account…';
  try{const r=await fetch('/api/auth/register',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw new Error(d.error||'Registration failed');
- result.textContent='Account created. You are now logged in.';await refreshMemberSession();closeModal();
+ result.textContent='Account created. You are now logged in.';localStorage.setItem('sexchat_registered_user','1');localStorage.setItem('sexchat_registered_email',payload.email);localStorage.setItem('sexchat_registered_name',payload.username);await refreshMemberSession();resetWelcomeDialogStyle();closeModal();
  }catch(e){result.textContent=e.message}
 }
 async function submitLogin(){
@@ -170,7 +219,7 @@ async function submitLogin(){
  const payload={email:document.getElementById('login-email').value.trim(),password:document.getElementById('login-password').value};
  result.textContent='Signing in…';
  try{const r=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw new Error(d.error||'Login failed');
- result.textContent='Login successful.';await refreshMemberSession();closeModal();
+ result.textContent='Login successful.';localStorage.setItem('sexchat_registered_user','1');localStorage.setItem('sexchat_registered_email',payload.email);localStorage.setItem('sexchat_registered_name',d.member?.username||payload.email.split('@')[0]);await refreshMemberSession();resetWelcomeDialogStyle();closeModal();
  }catch(e){result.textContent=e.message}
 }
 let currentMember=null;let supportContact={enabled:false,url:'',label:'Contact Support'};
@@ -183,7 +232,7 @@ async function memberLogout(){try{const r=await fetch('/api/auth/logout',{method
 function setBalance(v){const n=Number(v)||0;balance=n;['topbal','homebal','walletbal'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent='$'+n.toFixed(2)+(id==='walletbal'?' USD':'')});}
 async function refreshWalletBalance(){if(!currentMember)return;try{const r=await fetch('/api/me',{credentials:'same-origin',cache:'no-store'});if(!r.ok)return;const d=await r.json();if(d.member){currentMember=d.member;setBalance(d.member.balance||0);const rb=document.getElementById('roomBalance');if(rb&&activeViewingSessionId)rb.textContent='Wallet balance: $'+balance.toFixed(2)}}catch(e){/* silent polling: never interrupt a paid room on a transient refresh failure */}}
 async function requireLogin(){if(!currentMember){openAuth();return false}return true}
-function closeModal(){document.getElementById('modal').classList.remove('show')}
+function closeModal(){document.getElementById('modal').classList.remove('show');resetWelcomeDialogStyle()}
 function setFilter(type,val,b){if(type==='gender'){document.querySelectorAll('#genderfilters .chip').forEach(x=>x.classList.remove('active'));b.classList.add('active');window.gender=val;window.tag='';document.querySelectorAll('#home .rowbar .filters .chip').forEach(x=>{if(x.closest('#genderfilters')===null)x.classList.remove('active')})}else{const next=window.tag===val?'':val;document.querySelectorAll('#home .rowbar .filters .chip').forEach(x=>{if(x.closest('#genderfilters')===null)x.classList.remove('active')});window.tag=next;if(next)b.classList.add('active')}applyFilters()}
 function regionForCountry(value){const c=String(value||'').trim().toLowerCase();const groups={Asia:['thailand','philippines','japan','china','south korea','korea','myanmar','burma','india','indonesia','vietnam','malaysia','singapore','taiwan','russia','руссия','россия'],Europe:['ukraine','romania','germany','france','united kingdom','uk','spain','italy','poland','belarus','netherlands','czech','sweden','norway','finland','austria','hungary','bulgaria','moldova'], 'North America':['united states','usa','us','canada','mexico'], 'South America':['brazil','argentina','colombia','chile','peru','venezuela'],Africa:['south africa','nigeria','kenya','egypt','morocco'],Oceania:['australia','new zealand']};for(const [region,names] of Object.entries(groups)){if(names.includes(c))return region}return 'Other'}
 function normalizeGender(value){const g=String(value||'').trim().toLowerCase();if(['female','f','woman','women'].includes(g))return 'female';if(['male','m','man'].includes(g))return 'male';return g}
@@ -212,13 +261,28 @@ function sendRoom(){let i=document.getElementById('roommsg'),t=i.value.trim();if
 function profile(name){selectedBongaModel=null;document.getElementById('profiletitle').textContent=name;showPage('profilepage')}
 function closePrivateChat(){document.getElementById('privateChatModal').classList.remove('show')}
 async function openPrivateChatOptions(model){if(!model)return;const host=document.getElementById('privateChatOptions');host.replaceChildren();const inner=document.createElement('div');inner.className='private-modal-inner';const heart=document.createElement('div');heart.className='private-heart';heart.textContent='♥';const heading=document.createElement('h2');heading.textContent='Completely Private Chat';const exclusive=document.createElement('span');exclusive.className='private-exclusive';exclusive.textContent='👑 EXCLUSIVE';const benefits=document.createElement('div');benefits.className='private-benefits';const items=[['One-on-one chat',' with the model'],['The model’s full attention',' is on you'],['You are the only one who can influence the show!',' 🔥']];items.forEach(([gold,tail])=>{const p=document.createElement('p');const check=document.createElement('span');check.className='private-check';check.textContent='✓';const strong=document.createElement('strong');strong.className='private-gold';strong.textContent=gold;p.append(check,strong,document.createTextNode(tail));benefits.append(p)});const plus=document.createElement('div');plus.className='private-plus';plus.textContent='+';const rate=document.createElement('p');rate.className='private-rate';rate.textContent='90 Tokens per minute';const start=document.createElement('a');start.className='private-telegram';start.textContent='Start Private Chat 🔥';start.setAttribute('aria-disabled','true');start.style.opacity='.6';start.style.pointerEvents='none';inner.append(heart,heading,exclusive,benefits,plus,start,rate);const tags=document.createElement('div');tags.className='private-tags';tags.append(document.createTextNode('Enjoy a more personal experience with '));const name=document.createElement('strong');name.textContent=model.displayName||model.username;tags.append(name,document.createTextNode(':'));['Private Chat','Exclusive Attention','Personal Show','Live Connection'].forEach(t=>{const span=document.createElement('span');span.textContent=t;tags.append(span)});host.append(inner,tags);document.getElementById('privateChatModal').classList.add('show');try{const r=await fetch('/api/model-telegram-contact/bongacash/'+encodeURIComponent(model.username),{cache:'no-store'});const d=await r.json();if(r.ok&&d.telegramUsername){start.href='https://t.me/'+encodeURIComponent(d.telegramUsername);start.target='_blank';start.rel='noopener noreferrer';start.removeAttribute('aria-disabled');start.style.opacity='1';start.style.pointerEvents='auto';start.textContent='Start Private Chat 🔥'}else{start.textContent='Private Chat Unavailable';start.title='This creator is not currently accepting private chat requests.'}}catch(e){start.textContent='Private Chat Unavailable'}}
-let enabledDepositNetworks=[];let liveMarketRates=null;let marketRatesUpdatedAt=0;
+let enabledDepositNetworks=[];let liveMarketRates=null;let marketRatesUpdatedAt=0;let selectedCryptoAsset='';
+const CRYPTO_LOGOS={BTC:'https://assets.coingecko.com/coins/images/1/large/bitcoin.png',BNB:'https://assets.coingecko.com/coins/images/825/large/bnb-icon2_2x.png',ETH:'https://assets.coingecko.com/coins/images/279/large/ethereum.png',USDT:'https://assets.coingecko.com/coins/images/325/large/Tether.png'};
 async function loadDepositNetworks(){
  const select=document.getElementById('depositNetwork');if(!select)return;
  try{const r=await fetch('/api/deposits/networks',{credentials:'same-origin'});const d=await r.json();enabledDepositNetworks=d.networks||[];
- select.innerHTML='<option value="">Select an enabled network</option>'+enabledDepositNetworks.map(n=>`<option value="${n.network}">${n.network} · ${n.asset}</option>`).join('');
- if(!enabledDepositNetworks.length){select.innerHTML='<option value="">No payment network is enabled yet</option>';document.getElementById('depositPaymentInfo').textContent='Please contact support. The administrator must configure and enable a payment network.'}
- }catch(e){select.innerHTML='<option value="">Could not load payment networks</option>'}
+ if(selectedCryptoAsset)renderNetworksForSelectedCrypto();else{select.disabled=true;select.innerHTML='<option value="">Choose a cryptocurrency first</option>';document.getElementById('depositPaymentInfo').textContent='Select BTC, BNB, ETH or USDT to view its enabled payment network and deposit address.'}
+ }catch(e){select.disabled=true;select.innerHTML='<option value="">Could not load payment networks</option>'}
+}
+function selectCryptoAsset(asset){
+ selectedCryptoAsset=String(asset||'').toUpperCase();document.querySelectorAll('.crypto-choice').forEach(b=>b.classList.toggle('active',b.dataset.asset===selectedCryptoAsset));
+ renderNetworksForSelectedCrypto();updateCryptoEstimate();
+}
+function renderNetworksForSelectedCrypto(){
+ const select=document.getElementById('depositNetwork'),info=document.getElementById('depositPaymentInfo');if(!select)return;
+ const matches=enabledDepositNetworks.filter(n=>String(n.asset||'').toUpperCase()===selectedCryptoAsset);
+ select.replaceChildren();select.disabled=!selectedCryptoAsset||!matches.length;
+ if(!selectedCryptoAsset){select.add(new Option('Choose a cryptocurrency first',''));info.textContent='Select BTC, BNB, ETH or USDT to view its enabled payment network and deposit address.';return}
+ if(!matches.length){select.add(new Option('No enabled '+selectedCryptoAsset+' network',''));info.textContent='No payment network is currently enabled for '+selectedCryptoAsset+'. Please contact support or ask the administrator to enable a matching network.';updateCryptoEstimate();return}
+ select.add(new Option('Select '+selectedCryptoAsset+' payment network',''));
+ matches.forEach(n=>select.add(new Option(n.network+' · '+n.asset,n.network)));
+ if(matches.length===1)select.value=matches[0].network;
+ showDepositNetwork();
 }
 async function loadMarketRates(){
  const note=document.getElementById('cryptoRateNote');
@@ -226,9 +290,12 @@ async function loadMarketRates(){
  catch(e){liveMarketRates=null;if(note)note.textContent='Live exchange rate unavailable. Please try again before submitting payment.';const out=document.getElementById('cryptoEstimate');if(out)out.textContent='Rate unavailable';}
 }
 function updateCryptoEstimate(){
- const amount=Number(document.getElementById('amount')?.value||0),network=document.getElementById('depositNetwork')?.value||'',n=enabledDepositNetworks.find(x=>x.network===network),asset=String(n?.asset||'').toUpperCase();
- const ids={BTC:'bitcoin',ETH:'ethereum',BNB:'binancecoin',USDT:'tether'};const out=document.getElementById('cryptoEstimate');if(!out)return;
- const rate=liveMarketRates?.[asset];if(!n){out.textContent='Choose a cryptocurrency to calculate the amount.';return;}if(!Number.isFinite(amount)||amount<=0){out.textContent='Enter a valid USD amount.';return;}if(!Number.isFinite(Number(rate))||Number(rate)<=0){out.textContent='Waiting for a live '+asset+' market rate…';return;}
+ const amount=Number(document.getElementById('amount')?.value||0),network=document.getElementById('depositNetwork')?.value||'',n=enabledDepositNetworks.find(x=>x.network===network),asset=selectedCryptoAsset;
+ const out=document.getElementById('cryptoEstimate');if(!out)return;const rate=liveMarketRates?.[asset];
+ if(!asset){out.textContent='Choose BTC, BNB, ETH or USDT to calculate the payment amount.';return;}
+ if(!n||String(n.asset||'').toUpperCase()!==asset){out.textContent='Select an enabled '+asset+' payment network.';return;}
+ if(!Number.isFinite(amount)||amount<=0){out.textContent='Enter a valid USD amount.';return;}
+ if(!Number.isFinite(Number(rate))||Number(rate)<=0){out.textContent='Waiting for a live '+asset+' market rate…';return;}
  const qty=amount/Number(rate);out.textContent=qty.toFixed(asset==='BTC'?8:asset==='ETH'||asset==='BNB'?6:2)+' '+asset+' ('+amount.toFixed(2)+' USD)';
 }
 function showDepositNetwork(){
@@ -240,7 +307,7 @@ function showDepositNetwork(){
 }
 async function createDeposit(){
  if(!await requireLogin())return;
- const amount=Number(document.getElementById('amount').value),network=document.getElementById('depositNetwork').value,txid=document.getElementById('depositTxid').value.trim(),file=document.getElementById('depositScreenshot').files[0];const selected=enabledDepositNetworks.find(x=>x.network===network),asset=String(selected?.asset||'').toUpperCase(),rate=Number(liveMarketRates?.[asset]);if(!selected||!Number.isFinite(rate)||rate<=0){alert('A live cryptocurrency rate is required. Please select a cryptocurrency and refresh the rate.');return}
+ const amount=Number(document.getElementById('amount').value),network=document.getElementById('depositNetwork').value,txid=document.getElementById('depositTxid').value.trim(),file=document.getElementById('depositScreenshot').files[0];const selected=enabledDepositNetworks.find(x=>x.network===network),asset=String(selected?.asset||'').toUpperCase(),rate=Number(liveMarketRates?.[asset]);if(!selected||!selectedCryptoAsset||asset!==selectedCryptoAsset||!Number.isFinite(rate)||rate<=0){alert('Choose a matching enabled cryptocurrency and payment network. A live market rate is required.');return}
  if(!Number.isFinite(amount)||amount<100||amount>5000){alert('Deposit must be between $100 and $5,000.');return}
  if(!network){alert('Select an enabled payment network.');return}
  if(txid.length<12){alert('Enter the blockchain transaction ID (TxID).');return}
