@@ -22,6 +22,12 @@ function firstValue(...values) {
   return values.find(v => v !== undefined && v !== null && v !== '') ?? null;
 }
 
+function optionalNumber(value) {
+  if (value === undefined || value === null || value === '') return null;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
+}
+
 function safeHttpsUrl(value, allowedHosts) {
   if (typeof value !== 'string' || !value.trim()) return null;
   try {
@@ -95,7 +101,8 @@ function normalizeModel(model) {
     country: firstValue(model.country, model.homecountry, null),
     city: firstValue(model.hometown, model.city, null),
     location: firstValue(model.hometown, model.city, model.homecountry, model.country, null),
-    viewers: Number.isFinite(Number(model.members_count)) ? Number(model.members_count) : null,
+    viewers: optionalNumber(model.members_count),
+    likes: optionalNumber(firstValue(model.likes, model.likes_count, model.favorites_count)),
     chatStatus: String(firstValue(model.chat_status, 'public')),
     hd: model.hd_cam === true,
     isNew: model.is_new === true,
@@ -103,7 +110,9 @@ function normalizeModel(model) {
     chatUrl,
     embedChatUrl,
     profileUrl,
-    // The raw stream_feed_url is deliberately not returned to browsers.
+    biography: firstValue(model.biography, model.bio, model.about_me, model.description, null),
+    interests: firstValue(model.interests, model.tags, null),
+    // Do not expose undocumented stream URLs; playback uses the authorized embed.
     playerMode: embedChatUrl ? 'official-embed-candidate' : (chatUrl ? 'official-link' : 'unavailable')
   };
 }
