@@ -97,10 +97,18 @@ function normalizeModel(model) {
   const profileUrl = safeHttpsUrl(model.profile_page_url, roomHosts);
   const thumbnail = safeHttpsUrl(firstValue(
     model.thumbnail_image_small, model.profile_image, model.profile_image_url,
-    profileImages.thumbnail_image_small, profileImages.profile_image, profileImages.image
+    profileImages.thumbnail_image_small, profileImages.profile_image, profileImages.image,
+    Array.isArray(profileImages) ? profileImages[0] : null
   ), imageHosts);
-  const photos = readUrlList(firstValue(model.photos, model.photo_urls, model.gallery, profileImages.photos, profileImages.gallery), imageHosts);
-  const videos = readUrlList(firstValue(model.videos, model.video_urls, model.video_preview, model.video_url), videoHosts);
+  const photos = readUrlList(firstValue(
+    model.photos, model.photo_urls, model.gallery, model.profile_photos, model.photo_gallery,
+    profileImages.photos, profileImages.gallery, profileImages.images,
+    Array.isArray(model.profile_images) ? model.profile_images : null
+  ), imageHosts);
+  const videos = readUrlList(firstValue(
+    model.videos, model.video_urls, model.video_preview, model.video_url,
+    model.preview_video, model.preview_video_url, model.profile_videos
+  ), videoHosts);
   const interestsValue = firstValue(model.interests, model.tags, model.hobbies);
   const interests = Array.isArray(interestsValue) ? interestsValue.filter(x => typeof x === 'string').slice(0, 30) : (typeof interestsValue === 'string' ? interestsValue : null);
   return {
@@ -120,7 +128,7 @@ function normalizeModel(model) {
     city: firstValue(model.hometown, model.city, null),
     location: firstValue(model.hometown, model.city, model.homecountry, model.country, null),
     viewers: Number.isFinite(Number(model.members_count)) ? Number(model.members_count) : null,
-    likes: firstValue(model.likes, model.like_count, model.hearts, model.favorites_count) === null ? null : (Number.isFinite(Number(firstValue(model.likes, model.like_count, model.hearts, model.favorites_count))) ? Number(firstValue(model.likes, model.like_count, model.hearts, model.favorites_count)) : null),
+    likes: firstValue(model.likes, model.like_count, model.likes_count, model.hearts, model.hearts_count, model.favorites_count, model.favourite_count) === null ? null : (Number.isFinite(Number(firstValue(model.likes, model.like_count, model.likes_count, model.hearts, model.hearts_count, model.favorites_count, model.favourite_count))) ? Number(firstValue(model.likes, model.like_count, model.likes_count, model.hearts, model.hearts_count, model.favorites_count, model.favourite_count)) : null),
     chatStatus: String(firstValue(model.chat_status, 'public')),
     hd: model.hd_cam === true,
     isNew: model.is_new === true,
