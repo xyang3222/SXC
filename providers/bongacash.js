@@ -70,6 +70,20 @@ function isPublicAvailable(model) {
   return true;
 }
 
+function readUrlList(value, allowedHosts) {
+  let values = value;
+  if (typeof values === 'string') {
+    try { const parsed = JSON.parse(values); values = Array.isArray(parsed) ? parsed : [values]; }
+    catch { values = values.split(/[\n,|]/).map(item => item.trim()).filter(Boolean); }
+  }
+  if (!Array.isArray(values)) values = values && typeof values === 'object' ? Object.values(values) : [];
+  return [...new Set(values.map(item => {
+    if (typeof item === 'string') return safeHttpsUrl(item, allowedHosts);
+    if (item && typeof item === 'object') return safeHttpsUrl(firstValue(item.url, item.src, item.image, item.video_url), allowedHosts);
+    return null;
+  }).filter(Boolean))].slice(0, 30);
+}
+
 function normalizeModel(model) {
   if (!model || typeof model !== 'object') return null;
   const username = firstValue(model.username, model.nickname);
@@ -77,6 +91,7 @@ function normalizeModel(model) {
   const profileImages = readProfileImages(model.profile_images);
   const imageHosts = ['bgjcdn.com'];
   const roomHosts = ['bongacams.com', 'bongacams4.com'];
+  const videoHosts = ['bongacams.com', 'bongacams4.com', 'bgjcdn.com'];
   const chatUrl = safeHttpsUrl(firstValue(model.chat_url, model.direct_chat_url, model.profile_page_url), roomHosts);
   const embedChatUrl = safeHttpsUrl(model.embed_chat_url, roomHosts);
   const profileUrl = safeHttpsUrl(model.profile_page_url, roomHosts);
@@ -84,6 +99,10 @@ function normalizeModel(model) {
     model.thumbnail_image_small, model.profile_image, model.profile_image_url,
     profileImages.thumbnail_image_small, profileImages.profile_image, profileImages.image
   ), imageHosts);
+  const photos = readUrlList(firstValue(model.photos, model.photo_urls, model.gallery, profileImages.photos, profileImages.gallery), imageHosts);
+  const videos = readUrlList(firstValue(model.videos, model.video_urls, model.video_preview, model.video_url), videoHosts);
+  const interestsValue = firstValue(model.interests, model.tags, model.hobbies);
+  const interests = Array.isArray(interestsValue) ? interestsValue.filter(x => typeof x === 'string').slice(0, 30) : (typeof interestsValue === 'string' ? interestsValue : null);
   return {
     provider: 'bongacash',
     id: String(firstValue(model.model_id, model.id, username)),
@@ -92,6 +111,11 @@ function normalizeModel(model) {
     age: Number.isFinite(Number(model.display_age)) && Number(model.display_age) >= 18 ? Number(model.display_age) : null,
     gender: 'female',
     thumbnail,
+    photos,
+    videos,
+    about: firstValue(model.about, model.description, model.bio, null),
+    interests,
+    workingHours: firstValue(model.working_hours, model.schedule, null),
     country: firstValue(model.country, model.homecountry, null),
     city: firstValue(model.hometown, model.city, null),
     location: firstValue(model.hometown, model.city, model.homecountry, model.country, null),
