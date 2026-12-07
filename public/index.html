@@ -54,10 +54,36 @@ body.light .panel{color:#211d25}
 .roomgrid.bonga-room #videoarea{position:relative;overflow:hidden;background:#050505}.roomgrid.bonga-room .bonga-player-viewport{position:relative;width:100%;height:100%;min-height:inherit;overflow:hidden;background:#050505}.roomgrid.bonga-room .bonga-provider-frame{position:absolute;inset:0 auto auto 0;width:158%;height:128%;min-height:720px;border:0;transform:translateY(-2%);transform-origin:top left;background:#050505}
 .room-billing-left{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.roomgrid.bonga-room .chat{min-width:0}
 @media(max-width:900px){.roomgrid.bonga-room #videoarea{height:64vh;min-height:430px}.roomgrid.bonga-room .bonga-provider-frame{width:158%;height:128%;min-height:560px}.private-modal-inner{padding:18px 17px 15px}}
+
+/* Requested visual corrections: Discover artwork, warm room-chat styling, and light-theme contrast. */
+.discover-hero-image{min-height:175px;background-image:linear-gradient(90deg,rgba(28,7,22,.88) 0%,rgba(28,7,22,.58) 48%,rgba(28,7,22,.12) 100%),url('/assets/discover-world.webp');background-size:cover;background-position:center 43%;color:#fff}
+.discover-hero-image h1,.discover-hero-image p{color:#fff;text-shadow:0 1px 4px #160813}
+.roomgrid .chat{background:linear-gradient(135deg,#29113d 0%,#51204f 48%,#713b24 100%);border-color:#8d5a72;color:#fff}
+.roomgrid .chathead{background:linear-gradient(100deg,rgba(104,48,120,.72),rgba(178,91,43,.45));border-bottom-color:#a86b80;color:#fff}
+.roomgrid .chat .notice{color:#f8e9f2}
+.roomgrid .chat .messages{background:linear-gradient(155deg,rgba(63,24,76,.34),rgba(155,76,42,.2));color:#fff}
+.roomgrid .chat .msg{color:#fff;border-bottom-color:#ffffff2b}
+.roomgrid .chat .msg b{color:#ffd38a}
+.roomgrid .chat .chatinput{background:rgba(31,13,42,.72);border-top-color:#a86b80}
+.roomgrid .chat .chatinput input{background:#24132e;border-color:#a76b89;color:#fff}
+.roomgrid .chat .chatinput input::placeholder{color:#e0c9dc}
+.roomgrid .chat .actions{background:rgba(31,13,42,.5)}
+.roomgrid .chat .actions button{background:rgba(75,31,76,.9);border-color:#a76b89;color:#fff}
+.roomgrid .chat .actions button:first-child{background:#b64a45;color:#fff}
+body.light .hero h1{color:#fff}
+body.light .hero p{color:#f4eaf0}
+body.light .panel,body.light .model,body.light .balance{color:#211d25}
+body.light .panel h1,body.light .panel h2,body.light .panel h3,body.light .model strong,body.light .rowbar h2{color:#211d25}
+body.light .notice,body.light .muted,body.light .footer{color:#49434d}
+body.light .field,body.light select,body.light input,body.light textarea{color:#211d25}
+body.light .field::placeholder,body.light input::placeholder,body.light textarea::placeholder{color:#625b66;opacity:1}
+body.light .chat,body.light .chathead,body.light .chat .messages,body.light .chat .msg,body.light .chat .notice{color:#fff}
+body.light .chat .chatinput input{color:#fff}
+body.light .chat .chatinput input::placeholder{color:#e0c9dc}
 </style></head><body>
 <header class="top"><div class="brand"><b>SEX</b>-CHAT</div><div class="topright"><button class="iconbtn" title="Toggle light/dark" onclick="toggleTheme()">◐</button><button class="btn alt" onclick="showPage('promotions')">Promotions</button><button class="btn alt" onclick="showPage('wallet')">Wallet <span id="topbal">$0.00</span></button><button class="btn alt" id="loginBtn" onclick="openAuth()">Log in</button><button class="btn" id="registerBtn" onclick="openAuth(true)">Register</button><button class="btn alt" id="accountBtn" style="display:none" onclick="showPage('wallet')">My account</button><button class="btn alt" id="logoutBtn" style="display:none" onclick="memberLogout()">Log out</button></div></header>
 <main class="wrap">
-<section id="home" class="page active"><div class="hero"><span style="color:#ffcbd4">18+ CREATOR COMMUNITY</span><h1>Discover live women around the world</h1><p>Explore live female creators, browse by country and region, and enter authorized SEX-CHAT live rooms without leaving the platform.</p></div>
+<section id="home" class="page active"><div class="hero discover-hero-image"><span style="color:#ffcbd4">18+ CREATOR COMMUNITY</span><h1>Discover live women around the world</h1><p>Explore live female creators, browse by country and region, and enter authorized SEX-CHAT live rooms without leaving the platform.</p></div>
 <div class="rowbar"><h2>Women live now</h2><div class="balance"><span class="muted">Available balance</span><strong id="homebal">$0.00</strong><button class="btn" onclick="showPage('wallet')">Deposit</button></div></div>
 <div class="rowbar"><div class="filters" id="genderfilters"><button class="chip" onclick="setFilter('gender','all',this)">Featured</button><button class="chip active" onclick="setFilter('gender','female',this)">Women</button><button class="chip" onclick="setFilter('gender','same-sex',this)">Same-sex</button><button class="chip" onclick="setFilter('gender','couples',this)">Couples</button></div><div class="filters country-filter"><button class="chip" id="countryToggle" onclick="toggleCountry()">Country / Region ▾</button><div class="country-panel" id="countryPanel"><select id="country" class="field" onchange="applyFilters()"><option value="all">All countries</option></select><select id="region" class="field" onchange="applyFilters()"><option value="all">All regions</option><option value="Asia">Asia</option><option value="Europe">Europe</option><option value="North America">North America</option><option value="South America">South America</option><option value="Africa">Africa</option><option value="Oceania">Oceania</option></select></div></div></div>
 <div class="rowbar"><div class="filters"><button class="chip" onclick="setFilter('tag','popular',this)">Popular</button><button class="chip" onclick="setFilter('tag','new',this)">New</button><button class="chip" onclick="setFilter('tag','chat',this)">Chat</button><button class="chip" onclick="setFilter('tag','verified',this)">Verified</button></div><div class="filters"><select id="sortBy" class="field" style="width:auto;margin:0" onchange="sortCurrentModels()"><option value="viewers">Most viewers</option><option value="new">Newest</option><option value="name">Name A–Z</option></select><input id="search" class="field" style="width:220px;margin:0" placeholder="Search creators..." oninput="applyFilters()"></div></div>
