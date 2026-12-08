@@ -89,16 +89,16 @@ function normalizeModel(model) {
   const username = firstValue(model.username, model.nickname);
   if (!username) return null;
   const profileImages = readProfileImages(model.profile_images);
-  const imageHosts = ['bgjcdn.com', 'bongacams.com', 'bongacams4.com'];
+  const imageHosts = ['bgjcdn.com'];
   const roomHosts = ['bongacams.com', 'bongacams4.com'];
   const videoHosts = ['bongacams.com', 'bongacams4.com', 'bgjcdn.com'];
   const chatUrl = safeHttpsUrl(firstValue(model.chat_url, model.direct_chat_url, model.profile_page_url), roomHosts);
   const embedChatUrl = safeHttpsUrl(model.embed_chat_url, roomHosts);
   const profileUrl = safeHttpsUrl(model.profile_page_url, roomHosts);
   const thumbnail = safeHttpsUrl(firstValue(
-    model.thumbnail_image_small, model.thumbnail_image, model.thumbnail, model.preview_image, model.image_url, model.image, model.profile_image, model.profile_image_url, model.profileImage,
-    profileImages.thumbnail_image_small, profileImages.thumbnail_image, profileImages.profile_image, profileImages.image, profileImages.medium, profileImages.small, profileImages.big, profileImages.default,
-    Array.isArray(profileImages) ? (profileImages[0]?.url || profileImages[0]?.src || profileImages[0]) : null
+    model.thumbnail_image_small, model.profile_image, model.profile_image_url,
+    profileImages.thumbnail_image_small, profileImages.profile_image, profileImages.image,
+    Array.isArray(profileImages) ? profileImages[0] : null
   ), imageHosts);
   const photos = readUrlList(firstValue(
     model.photos, model.photo_urls, model.gallery, model.profile_photos, model.photo_gallery,

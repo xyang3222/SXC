@@ -3,7 +3,7 @@
 // Do not replace this with a guessed/public website endpoint.
 const ALLOWED_FIELDS = new Set([
   'id','username','nickname','displayName','country','countryCode','gender',
-  'tags','viewers','viewersCount','thumbnail','preview','avatar','image_url','imageUrl','image_url_360x270','previewUrl','snapshot','snapshotUrl','thumbnailUrl','avatarUrl','isOnline',
+  'tags','viewers','viewersCount','thumbnail','preview','avatar','isOnline',
   'status','profileUrl','roomUrl','privacy','isPrivate','private','isHidden','hidden',
   'isAvailable','stream','CDNConfig'
 ]);
@@ -40,9 +40,7 @@ function passesBasicPrivacyCheck(model) {
   if (!model || typeof model !== 'object') return false;
   if (model.isPrivate === true || model.private === true ||
       model.isHidden === true || model.hidden === true) return false;
-  if (model.isAvailable === false || model.is_online === false || model.online === false) return false;
-  const status = String(model.status || model.chatStatus || model.chat_status || '').toLowerCase();
-  if (['offline','private','hidden','unavailable','blocked'].includes(status)) return false;
+  if (model.isAvailable === false) return false;
   const p = model.privacy;
   if (p && typeof p === 'object') {
     if (p.isPrivate === true || p.private === true ||
@@ -51,18 +49,6 @@ function passesBasicPrivacyCheck(model) {
   }
   return true;
 }
-
-function safeImageUrl(value) {
-  const raw = typeof value === 'string' ? value : (value && typeof value === 'object' ? (value.url || value.src || value.image || value.href) : '');
-  if (!raw) return null;
-  try { const u = new URL(String(raw).trim().replace(/^\/\//, 'https://')); if (u.protocol !== 'https:' && u.protocol !== 'http:') return null; if (u.protocol === 'http:') u.protocol = 'https:'; if (!u.hostname.includes('.') || ['localhost','127.0.0.1'].includes(u.hostname)) return null; return u.toString(); } catch { return null; }
-}
-function firstImage(m) {
-  const candidates = [m.thumbnail,m.thumbnailUrl,m.thumbnail_url,m.image_url_360x270,m.image_url_240x180,m.image_url,m.imageUrl,m.preview,m.previewUrl,m.preview_url,m.snapshot,m.snapshotUrl,m.snapshot_url,m.avatar,m.avatarUrl,m.avatar_url,m.profileImage,m.profile_image,m.profile_image_url,m.cover,m.coverUrl,m.images?.thumbnail,m.images?.preview,m.images?.medium,m.images?.small,m.image?.url,m.image?.src];
-  for (const candidate of candidates) { const url = safeImageUrl(candidate); if (url) return url; }
-  return null;
-}
-
 function normalizeModel(m) {
   // Return only fields useful for a public listing; never expose bearer tokens
   // or raw private account metadata to browser clients.
@@ -70,19 +56,14 @@ function normalizeModel(m) {
     provider: 'stripcash',
     id: getFirst(m, ['id','modelId','userId','username']),
     username: getFirst(m, ['username','nickname','displayName','name']),
-    displayName: getFirst(m, ['displayName','display_name','nickname','username','name']),
-    age: Number(getFirst(m, ['age','years'])) >= 18 ? Number(getFirst(m, ['age','years'])) : null,
     country: getFirst(m, ['country','countryName','countryCode']),
     gender: getFirst(m, ['gender']),
     tags: getFirst(m, ['tags','tagList']) || [],
     viewers: getFirst(m, ['viewers','viewersCount','viewerCount']),
-    thumbnail: firstImage(m),
-    city: getFirst(m, ['city','location','hometown']),
-    chatStatus: String(getFirst(m, ['chatStatus','chat_status','status']) || 'public'),
-    hd: getFirst(m, ['hd','isHD','isHd']) === true,
-    isOnline: getFirst(m, ['isOnline','is_online','online','status']) ?? true,
-    profileUrl: safeProviderUrl(getFirst(m, ['profileUrl','profile_url','url','link'])),
-    roomUrl: safeProviderUrl(getFirst(m, ['roomUrl','room_url','chatUrl','chat_url','profileUrl','profile_url','url','link'])),
+    thumbnail: getFirst(m, ['thumbnail','preview','snapshot','image']),
+    isOnline: getFirst(m, ['isOnline','online','status']) ?? true,
+    profileUrl: safeProviderUrl(getFirst(m, ['profileUrl','profile_url','url'])),
+    roomUrl: safeProviderUrl(getFirst(m, ['roomUrl','room_url','chatUrl','chat_url','profileUrl','profile_url','url'])),
     // Playback is intentionally not synthesized from undocumented stream data.
     playerMode: 'stripcash-authorized-player-required'
   };
