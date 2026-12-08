@@ -1,35 +1,33 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 220">
-<defs>
- <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff8d2"/><stop offset=".18" stop-color="#f7d77c"/><stop offset=".42" stop-color="#b77a1d"/><stop offset=".62" stop-color="#ffeaa1"/><stop offset=".82" stop-color="#a66b13"/><stop offset="1" stop-color="#fff0b1"/></linearGradient>
- <linearGradient id="inner" x1="0" y1="0" x2=".9" y2="1"><stop stop-color="#604016"/><stop offset=".55" stop-color="#241809"/><stop offset="1" stop-color="#100d09"/></linearGradient>
- <radialGradient id="shine"><stop stop-color="#ffe9a0" stop-opacity=".8"/><stop offset="1" stop-color="#e3a92d" stop-opacity="0"/></radialGradient>
- <filter id="glow"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-</defs>
-<ellipse cx="120" cy="108" rx="104" ry="96" fill="url(#shine)" opacity=".42"/>
-<g fill="none" stroke="url(#metal)" stroke-width="5" stroke-linecap="round" filter="url(#glow)">
- <path d="M66 178C27 159 18 116 35 72C42 53 53 40 68 30"/>
- <path d="M174 178c39-19 48-62 31-106-7-19-18-32-33-42"/>
-</g>
-<g fill="url(#metal)" stroke="#fff0b0" stroke-width="1.2">
- <path d="M40 73c-18-2-24-13-23-26 15 3 23 12 23 26Z"/>
- <path d="M31 99c-18 4-28-4-32-17 16-2 27 4 32 17Z" transform="translate(8 0)"/>
- <path d="M31 126c-18 8-30 2-38-10 15-7 28-4 38 10Z" transform="translate(14 0)"/>
- <path d="M43 151c-15 13-28 10-39 1 12-11 26-12 39-1Z" transform="translate(21 0)"/>
- <path d="M200 73c18-2 24-13 23-26-15 3-23 12-23 26Z"/>
- <path d="M209 99c18 4 28-4 32-17-16-2-27 4-32 17Z" transform="translate(-8 0)"/>
- <path d="M209 126c18 8 30 2 38-10-15-7-28-4-38 10Z" transform="translate(-14 0)"/>
- <path d="M197 151c15 13 28 10 39 1-12-11-26-12-39-1Z" transform="translate(-21 0)"/>
-</g>
-<path d="M120 17 183 42v54c0 43-27 72-63 95-36-23-63-52-63-95V42Z" fill="url(#metal)" stroke="#fff2b7" stroke-width="4"/>
-<path d="M120 27 173 48v47c0 35-21 60-53 81-32-21-53-46-53-81V48Z" fill="url(#inner)" stroke="#d9a83f" stroke-width="3"/>
-<path d="M85 88 95 53l25 21 25-21 10 35-12 31H97Z" fill="url(#metal)" stroke="#fff0b2" stroke-width="3" stroke-linejoin="round"/>
-<circle cx="95" cy="53" r="6" fill="#fff2bd"/><circle cx="120" cy="74" r="6" fill="#fff2bd"/><circle cx="145" cy="53" r="6" fill="#fff2bd"/>
-<path d="M97 130h46M104 140h32" stroke="#f5d47a" stroke-width="4" stroke-linecap="round"/>
-<g fill="url(#metal)" stroke="#fff2b7" stroke-width="1">
- <path d="m91 154 5 9 10 1-7 7 2 10-10-5-9 5 2-10-7-7 10-1Z"/>
- <path d="m120 151 5 9 10 1-7 7 2 10-10-5-9 5 2-10-7-7 10-1Z"/>
- <path d="m149 154 5 9 10 1-7 7 2 10-10-5-9 5 2-10-7-7 10-1Z"/>
-</g>
-<path d="M26 37 31 48l12 2-9 8 2 12-10-6-10 6 2-12-9-8 12-2Z" fill="#ffe7a0" opacity=".9"/>
-<path d="m210 24 4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1Z" fill="#ffe7a0" opacity=".9"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 220" role="img" aria-label="Gold royal crown crest">
+ <defs>
+  <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff8d5"/><stop offset=".2" stop-color="#f5d36f"/><stop offset=".48" stop-color="#b77a1d"/><stop offset=".68" stop-color="#ffeaa0"/><stop offset="1" stop-color="#9a6414"/></linearGradient>
+  <linearGradient id="shield" x1="0" y1="0" x2="0.9" y2="1"><stop stop-color="#5b4018"/><stop offset=".55" stop-color="#241809"/><stop offset="1" stop-color="#100d09"/></linearGradient>
+  <filter id="glow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="3" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ </defs>
+ <!-- Royal laurel branches framing the shield -->
+ <g fill="none" stroke="url(#gold)" stroke-width="4" stroke-linecap="round" filter="url(#glow)">
+  <path d="M75 196C37 178 20 145 25 105 28 77 43 53 65 35"/>
+  <path d="M165 196c38-18 55-51 50-91-3-28-18-52-40-70"/>
+ </g>
+ <g fill="url(#gold)" stroke="#fff0b5" stroke-width="1">
+  <path d="M56 59C35 57 26 43 28 27c18 4 28 16 28 32Z"/><path d="M39 88C19 91 7 80 5 64c18-1 30 8 34 24Z"/>
+  <path d="M34 119C15 128 1 120 0 103c18-6 31 0 34 16Z"/><path d="M42 150C25 163 10 159 4 144c16-10 31-8 38 6Z"/>
+  <path d="M58 177C46 194 30 194 20 181c12-14 27-17 38-4Z"/>
+  <path d="M184 59c21-2 30-16 28-32-18 4-28 16-28 32Z"/><path d="M201 88c20 3 32-8 34-24-18-1-30 8-34 24Z"/>
+  <path d="M206 119c19 9 33 1 34-16-18-6-31 0-34 16Z"/><path d="M198 150c17 13 32 9 38-6-16-10-31-8-38 6Z"/>
+  <path d="M182 177c12 17 28 17 38 4-12-14-27-17-38-4Z"/>
+ </g>
+ <!-- Crown raised above the shield, matching the royal reference -->
+ <g filter="url(#glow)">
+  <path d="M73 70 55 29l34 21 31-35 31 35 34-21-18 41Z" fill="url(#gold)" stroke="#fff1b6" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M72 70h96l-8 16H80Z" fill="url(#gold)" stroke="#fff1b6" stroke-width="2"/>
+  <circle cx="55" cy="29" r="7" fill="#fff1b6"/><circle cx="89" cy="50" r="7" fill="#fff1b6"/><circle cx="120" cy="15" r="8" fill="#fff1b6"/><circle cx="151" cy="50" r="7" fill="#fff1b6"/><circle cx="185" cy="29" r="7" fill="#fff1b6"/>
+ </g>
+ <!-- Heraldic shield -->
+ <path d="M120 69 190 94v49c0 39-28 62-70 82-42-20-70-43-70-82V94Z" fill="url(#gold)" stroke="#fff0b0" stroke-width="4"/>
+ <path d="M120 79 180 100v42c0 31-22 51-60 70-38-19-60-39-60-70v-42Z" fill="url(#shield)" stroke="#d8a943" stroke-width="3"/>
+ <path d="m120 91 12 18 21-7-4 22 18 13-22 8-7 22-18-14-18 14-7-22-22-8 18-13-4-22 21 7Z" fill="url(#gold)" stroke="#fff0b2" stroke-width="2" stroke-linejoin="round"/>
+ <path d="M91 160h58M100 170h40" stroke="#f5d47a" stroke-width="4" stroke-linecap="round"/>
+ <path d="m120 181 5 10 11 2-8 8 2 11-10-5-10 5 2-11-8-8 11-2Z" fill="url(#gold)" stroke="#fff0b2" stroke-width="1"/>
+ <g fill="#fff0ad"><path d="m30 20 3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1Z"/><path d="m210 14 3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1Z"/></g>
 </svg>

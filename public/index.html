@@ -472,6 +472,55 @@ body.light .member-reward-panel,body.light .vip-overview,body.light .vip-tier-ca
 @media(max-width:900px){.vip-tier-card{min-height:480px}.vip-tier-card h2{font-size:22px}}
 
 
+
+
+/* V14.2 targeted corrections: keep page CSS inside the stylesheet and match both welcome dialogs. */
+.vip-tier-card.gold-tier .vip-emblem img{
+ display:block;width:100%;height:100%;object-fit:contain;
+ filter:drop-shadow(0 5px 7px rgba(0,0,0,.55));
+}
+#modal .dialog.welcome-dialog.welcome-variant-2{
+ width:min(940px,calc(100vw - 48px))!important;
+ max-width:calc(100vw - 48px)!important;
+ min-height:510px;
+ max-height:88vh;
+ box-sizing:border-box;
+ padding:0!important;
+ position:relative;
+ border:2px solid #ffb33e!important;
+ border-radius:18px!important;
+ overflow:hidden!important;
+ background-color:#21102d!important;
+ background-image:linear-gradient(90deg,rgba(30,9,39,.10) 0%,rgba(30,9,39,0) 70%),url('/assets/welcome-model-magenta-scene.webp')!important;
+ background-size:cover!important;
+ background-position:center center!important;
+ background-repeat:no-repeat!important;
+ box-shadow:0 0 36px #ff9b3566,0 18px 55px #000b!important;
+}
+#modal .dialog.welcome-dialog.welcome-variant-2 .welcome-layout{
+ display:block!important;
+ width:100%;min-height:510px;height:510px;
+ box-sizing:border-box;position:relative;overflow:hidden;
+}
+#modal .dialog.welcome-dialog.welcome-variant-2 .welcome-copy{
+ width:62%;min-height:510px;height:100%;box-sizing:border-box;
+ position:relative;z-index:1;padding:34px 30px;
+ background:linear-gradient(90deg,rgba(31,10,42,.97) 0%,rgba(31,10,42,.90) 72%,rgba(31,10,42,0) 100%);
+}
+#modal .dialog.welcome-dialog.welcome-variant-2 .welcome-photo{display:none!important}
+#modal .dialog.welcome-dialog.welcome-variant-2 .welcome-close{top:12px;right:12px}
+@media(max-width:700px){
+ #modal .dialog.welcome-dialog.welcome-variant-2{
+  width:calc(100vw - 24px)!important;max-width:calc(100vw - 24px)!important;
+  min-height:510px;max-height:92vh;overflow-y:auto!important;overflow-x:hidden!important;
+  background-position:68% center!important;
+ }
+ #modal .dialog.welcome-dialog.welcome-variant-2 .welcome-layout{min-height:510px;height:auto;}
+ #modal .dialog.welcome-dialog.welcome-variant-2 .welcome-copy{
+  width:100%;min-height:510px;height:auto;padding:28px 22px 24px;
+  background:linear-gradient(90deg,rgba(31,10,42,.96),rgba(31,10,42,.82));
+ }
+}
 </style>
 </head><body>
 <header class="top"><div class="brand-lockup"><img class="brand-mark" src="/assets/female-mark.png" alt=""><div class="brand-copy"><div class="brand"><b>SEX</b>-CHAT</div><div class="brand-tagline">LIVE CHAT · PRIVATE CONNECTIONS</div></div></div><div class="topright"><button class="iconbtn" title="Toggle light/dark" onclick="toggleTheme()">◐</button><button class="btn alt" onclick="showPage('promotions')">Promotions</button><button class="btn alt" onclick="showPage('wallet')">Wallet <span id="topbal">$0.00</span></button><button class="btn alt" id="loginBtn" onclick="openAuth()">Log in</button><button class="btn" id="registerBtn" onclick="openAuth(true)">Register</button><button class="btn alt" id="accountBtn" style="display:none" onclick="showPage('wallet')">My account</button><button class="btn alt" id="vipBtn" style="display:none" onclick="openVipPage()">VIP: —</button><button class="btn alt" id="logoutBtn" style="display:none" onclick="memberLogout()">Log out</button></div></header>
@@ -713,21 +762,3 @@ async function loadPublicSupportContact(){try{const r=await fetch('/api/support/
 function appendSupport(t){let d=document.getElementById('supportbody'),p=document.createElement('p');p.textContent=t;d.appendChild(p)}
 function sendSupport(){appendSupport('Please use the configured support contact button above to reach our team.')}
 </script></body></html>
-
-/* V14.1 targeted corrections: reference-matched Gold crown crest and single-scene second welcome popup. */
-.vip-tier-card.gold-tier .vip-emblem img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 5px 7px rgba(0,0,0,.55))}
-#modal .dialog.welcome-dialog.welcome-variant-2{
- background-image:linear-gradient(90deg,rgba(30,9,39,.06) 0%,rgba(30,9,39,0) 66%),url('/assets/welcome-model-magenta-scene.webp')!important;
- background-size:cover!important;background-position:center center!important;background-repeat:no-repeat!important;
-}
-#modal .dialog.welcome-dialog.welcome-variant-2 .welcome-layout{grid-template-columns:1fr;min-height:500px}
-#modal .dialog.welcome-dialog.welcome-variant-2 .welcome-copy{
- width:62%;min-height:500px;position:relative;z-index:1;
- background:linear-gradient(90deg,rgba(31,10,42,.97) 0%,rgba(31,10,42,.88) 72%,rgba(31,10,42,0) 100%);
-}
-#modal .dialog.welcome-dialog.welcome-variant-2 .welcome-photo{display:none!important}
-@media(max-width:700px){
- #modal .dialog.welcome-dialog.welcome-variant-2{background-position:68% center!important}
- #modal .dialog.welcome-dialog.welcome-variant-2 .welcome-layout{min-height:500px}
- #modal .dialog.welcome-dialog.welcome-variant-2 .welcome-copy{width:100%;min-height:500px;padding:22px 18px;background:linear-gradient(90deg,rgba(31,10,42,.96),rgba(31,10,42,.82))}
-}
