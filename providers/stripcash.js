@@ -26,6 +26,10 @@ function getFirst(obj, keys) {
   }
   return null;
 }
+function safeImageUrl(value) {
+  if (typeof value !== 'string' || !value.trim()) return null;
+  try { const raw=value.trim().replace(/^\/\//,'https://').replace(/^http:\/\//i,'https://'); const u=new URL(raw); return u.protocol==='https:' ? u.toString() : null; } catch { return null; }
+}
 function safeProviderUrl(value) {
   if (typeof value !== 'string' || !value.trim()) return null;
   try {
@@ -60,7 +64,7 @@ function normalizeModel(m) {
     gender: getFirst(m, ['gender']),
     tags: getFirst(m, ['tags','tagList']) || [],
     viewers: getFirst(m, ['viewers','viewersCount','viewerCount']),
-    thumbnail: getFirst(m, ['thumbnail','preview','snapshot','image']),
+    thumbnail: safeImageUrl(getFirst(m, ['thumbnail','thumbnailUrl','thumbnail_url','preview','previewUrl','preview_url','snapshot','snapshotUrl','snapshot_url','image','imageUrl','image_url','avatar','avatarUrl','avatar_url'])),
     isOnline: getFirst(m, ['isOnline','online','status']) ?? true,
     profileUrl: safeProviderUrl(getFirst(m, ['profileUrl','profile_url','url'])),
     roomUrl: safeProviderUrl(getFirst(m, ['roomUrl','room_url','chatUrl','chat_url','profileUrl','profile_url','url'])),
