@@ -3,7 +3,7 @@ const express=require('express'),http=require('http'),path=require('path'),crypt
 const {Pool}=require('pg'); const bcrypt=require('bcryptjs'); const multer=require('multer'); const helmet=require('helmet'); const rateLimit=require('express-rate-limit'); const {Server}=require('socket.io');
 const {fetchBongaCashModels,validateModelsUrl}=require('./providers/bongacash');
 const app=express(),server=http.createServer(app),io=new Server(server);
-app.set('trust proxy',process.env.TRUST_PROXY==='true'?1:false); app.use(helmet({contentSecurityPolicy:false})); app.use(express.json({limit:'7mb'}));
+app.set('trust proxy',process.env.TRUST_PROXY==='false'?false:1); app.use(helmet({contentSecurityPolicy:false})); app.use(express.json({limit:'7mb'}));
 const pool=new Pool({connectionString:process.env.DATABASE_URL,ssl:process.env.PGSSLMODE==='disable'?false:{rejectUnauthorized:false},max:10});
 const uploadDir=process.env.UPLOAD_DIR||'/app/data/uploads'; fs.mkdirSync(uploadDir,{recursive:true});
 const upload=multer({storage:multer.diskStorage({destination:uploadDir,filename:(r,f,cb)=>cb(null,crypto.randomUUID()+path.extname(f.originalname).toLowerCase())}),limits:{fileSize:5*1024*1024},fileFilter:(r,f,cb)=>['image/jpeg','image/png','image/webp'].includes(f.mimetype)?cb(null,true):cb(new Error('Screenshot must be JPG, PNG or WEBP'))});
@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS app_migrations(key TEXT PRIMARY KEY,applied_at TIMEST
 CREATE TABLE IF NOT EXISTS app_settings(key TEXT PRIMARY KEY,value JSONB NOT NULL,updated_at TIMESTAMPTZ NOT NULL DEFAULT now());
 CREATE TABLE IF NOT EXISTS model_telegram_contacts(provider TEXT NOT NULL,model_username TEXT NOT NULL,telegram_username TEXT NOT NULL,updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),PRIMARY KEY(provider,model_username));
 `);
- const savedBonga=await pool.query("SELECT value FROM app_settings WHERE key='bongacash_models_url'"); if(savedBonga.rowCount){const v=savedBonga.rows[0].value;bongaSavedUrl=String(typeof v==='string'?v:(v?.url||''));} const migrationConn=await pool.connect(); try { await migrationConn.query('BEGIN'); const billingMigration=await migrationConn.query("SELECT key FROM app_migrations WHERE key='live-viewing-billing-v1'"); if(!billingMigration.rowCount){await migrationConn.query("ALTER TABLE ledger DROP CONSTRAINT IF EXISTS ledger_type_check");await migrationConn.query("ALTER TABLE ledger ADD CONSTRAINT ledger_type_check CHECK(type IN('deposit','admin_credit','admin_debit','viewing_charge'))");await migrationConn.query("INSERT INTO app_migrations(key) VALUES('live-viewing-billing-v1') ON CONFLICT DO NOTHING");} await migrationConn.query('COMMIT'); } catch(e) { await migrationConn.query('ROLLBACK').catch(()=>{}); throw e; } finally { migrationConn.release(); } for(const [k,[a,n]] of Object.entries(NETS))await pool.query('INSERT INTO payment_methods(network,asset,address,enabled) VALUES($1,$2,$3,false) ON CONFLICT(network) DO NOTHING',[k,a,'']);
+ const savedBonga=await pool.query("SELECT value FROM app_settings WHERE key='bongacash_models_url'"); if(savedBonga.rowCount){const v=savedBonga.rows[0].value;bongaSavedUrl=String(typeof v==='string'?v:(v?.url||''));} const savedCb=await pool.query("SELECT value FROM app_settings WHERE key='chaturbate_api_url'"); if(savedCb.rowCount){const v=savedCb.rows[0].value;chaturbateSavedUrl=String(typeof v==='string'?v:(v?.url||''));} const migrationConn=await pool.connect(); try { await migrationConn.query('BEGIN'); const billingMigration=await migrationConn.query("SELECT key FROM app_migrations WHERE key='live-viewing-billing-v1'"); if(!billingMigration.rowCount){await migrationConn.query("ALTER TABLE ledger DROP CONSTRAINT IF EXISTS ledger_type_check");await migrationConn.query("ALTER TABLE ledger ADD CONSTRAINT ledger_type_check CHECK(type IN('deposit','admin_credit','admin_debit','viewing_charge'))");await migrationConn.query("INSERT INTO app_migrations(key) VALUES('live-viewing-billing-v1') ON CONFLICT DO NOTHING");} await migrationConn.query('COMMIT'); } catch(e) { await migrationConn.query('ROLLBACK').catch(()=>{}); throw e; } finally { migrationConn.release(); } for(const [k,[a,n]] of Object.entries(NETS))await pool.query('INSERT INTO payment_methods(network,asset,address,enabled) VALUES($1,$2,$3,false) ON CONFLICT(network) DO NOTHING',[k,a,'']);
  // Migrate any QR files still present on the old persistent upload volume into PostgreSQL.
  const legacyQr=await pool.query('SELECT network,qr_path FROM payment_methods WHERE qr_data IS NULL AND qr_path LIKE $1',['/uploads/%']);
  for(const row of legacyQr.rows){try{const file=path.join(uploadDir,path.basename(row.qr_path));const data=fs.readFileSync(file);const ext=path.extname(file).toLowerCase();const mime=ext==='.jpg'||ext==='.jpeg'?'image/jpeg':ext==='.webp'?'image/webp':'image/png';await pool.query('UPDATE payment_methods SET qr_data=$1,qr_mime=$2 WHERE network=$3 AND qr_data IS NULL',[data,mime,row.network]);}catch(e){console.warn('Legacy payment QR migration skipped for '+row.network+': '+e.message)}}
@@ -167,9 +167,70 @@ app.get('/api/admin/model-telegram-contacts',admin,async(req,res)=>{const q=awai
 app.post('/api/admin/model-telegram-contacts',admin,async(req,res)=>{const provider=String(req.body.provider||'bongacash'),model=String(req.body.modelUsername||'').trim(),telegram=String(req.body.telegramUsername||'').trim().replace(/^@/, '');if(!['bongacash'].includes(provider)||!model||model.length>120||! /^[A-Za-z0-9_]{5,32}$/.test(telegram))return res.status(400).json({error:'Choose a model and enter a valid Telegram username (5–32 letters, numbers or underscores).'});await pool.query('INSERT INTO model_telegram_contacts(provider,model_username,telegram_username) VALUES($1,$2,$3) ON CONFLICT(provider,model_username) DO UPDATE SET telegram_username=EXCLUDED.telegram_username,updated_at=now()',[provider,model,telegram]);await pool.query('INSERT INTO admin_audit(actor,action,target,details) VALUES($1,$2,$3,$4)',[req.adminActor,'model_telegram_contact_update',model,{provider,telegramUsername:telegram}]);res.json({ok:true,provider,modelUsername:model,telegramUsername:telegram})});
 app.get('/api/model-telegram-contact/:provider/:username',async(req,res)=>{const provider=String(req.params.provider||''),username=String(req.params.username||'');if(provider!=='bongacash'||!username||username.length>120)return res.status(400).json({error:'Invalid model'});const q=await pool.query('SELECT telegram_username FROM model_telegram_contacts WHERE provider=$1 AND model_username=$2',[provider,username]);res.json({telegramUsername:q.rows[0]?.telegram_username||null})});
 app.get('/api/admin/audit',admin,async(req,res)=>{const q=await pool.query('SELECT * FROM admin_audit ORDER BY id DESC LIMIT 500');res.json({logs:q.rows})});
-// Provider live listing integration retained from V6; affiliate API availability/response depends on provider access.
-let cbCache={status:'not-fetched',count:0,rooms:[],error:null};function safeCbUrl(s){try{const u=new URL(s);return u.protocol==='https:'&&u.hostname==='chaturbate.com'&&u.pathname.startsWith('/api/public/affiliates/onlinerooms/')}catch{return false}}
-app.get('/api/providers/chaturbate/rooms',(req,res)=>res.json(cbCache));app.post('/api/admin/providers/chaturbate/test',admin,async(req,res)=>{try{const u=process.env.CHATURBATE_API_URL||'https://chaturbate.com/api/public/affiliates/onlinerooms/?wm=KU6NF&client_ip=request_ip';if(!safeCbUrl(u))throw new Error('Invalid official API URL');const r=await fetch(u,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(20000)});if(!r.ok)throw new Error('Provider HTTP '+r.status);const j=await r.json();const arr=Array.isArray(j)?j:(j.rooms||j.results||j.data||[]);cbCache={status:'connected',count:arr.length,rooms:arr,error:null};res.json({ok:true,count:arr.length,preview:arr.slice(0,3)})}catch(e){cbCache={...cbCache,status:'error',error:e.message};res.status(502).json({ok:false,error:e.message})}});
+// Chaturbate official affiliate room listing. The configured URL is stored in PostgreSQL;
+// public requests wait for the first refresh so members do not receive a stale empty cache.
+let chaturbateSavedUrl = process.env.CHATURBATE_API_URL || '';
+let cbCache = { status: chaturbateSavedUrl ? 'not-fetched' : 'not-configured', count: 0, rooms: [], error: null, fetchedAt: null };
+let cbRefreshPromise = null;
+let cbLastAttemptAt = 0;
+function currentChaturbateUrl() { return chaturbateSavedUrl || process.env.CHATURBATE_API_URL || ''; }
+function safeCbUrl(value) {
+  try {
+    const u = new URL(String(value || ''));
+    return u.protocol === 'https:' && u.hostname === 'chaturbate.com' && u.pathname.startsWith('/api/public/affiliates/onlinerooms/');
+  } catch { return false; }
+}
+async function refreshChaturbate() {
+  if (cbRefreshPromise) return cbRefreshPromise;
+  cbRefreshPromise = (async () => {
+    const url = currentChaturbateUrl();
+    if (!url) throw new Error('Chaturbate API URL is not configured. Save the official affiliate Users Online API URL in Admin → Live API / WebSocket.');
+    if (!safeCbUrl(url)) throw new Error('Invalid Chaturbate API URL. Use the official https://chaturbate.com/api/public/affiliates/onlinerooms/ endpoint.');
+    cbLastAttemptAt = Date.now();
+    const requestUrl = new URL(url);
+    if (!requestUrl.searchParams.has('format')) requestUrl.searchParams.set('format', 'json');
+    if (!requestUrl.searchParams.has('limit')) requestUrl.searchParams.set('limit', '50');
+    if (!requestUrl.searchParams.has('gender')) requestUrl.searchParams.set('gender', 'f');
+    const response = await fetch(requestUrl.toString(), { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(20000) });
+    if (!response.ok) throw new Error('Chaturbate API returned HTTP ' + response.status);
+    const payload = await response.json();
+    const rooms = Array.isArray(payload) ? payload : (Array.isArray(payload?.rooms) ? payload.rooms : Array.isArray(payload?.results) ? payload.results : Array.isArray(payload?.data) ? payload.data : Array.isArray(payload?.data?.rooms) ? payload.data.rooms : null);
+    if (!rooms) throw new Error('Chaturbate API response did not contain a recognized rooms array. Check the official affiliate API response format.');
+    cbCache = { status: 'connected', count: rooms.length, rooms, error: null, fetchedAt: new Date().toISOString() };
+    io.emit('provider:chaturbate:rooms', { count: rooms.length, fetchedAt: cbCache.fetchedAt });
+    return cbCache;
+  })().catch(error => {
+    cbCache = { ...cbCache, status: 'error', error: error.message };
+    throw error;
+  }).finally(() => { cbRefreshPromise = null; });
+  return cbRefreshPromise;
+}
+app.get('/api/providers/chaturbate/rooms', async (req, res) => {
+  const stale = !cbCache.fetchedAt || Date.now() - Date.parse(cbCache.fetchedAt) > 300000;
+  if (stale && currentChaturbateUrl() && !cbRefreshPromise && Date.now() - cbLastAttemptAt >= 60000) {
+    try { await refreshChaturbate(); } catch (error) { /* return the explicit cache error below */ }
+  }
+  res.json(cbCache);
+});
+app.get('/api/admin/providers/config', admin, (req, res) => {
+  res.json({ configured: !!currentChaturbateUrl(), url: currentChaturbateUrl(), source: chaturbateSavedUrl ? 'database' : (process.env.CHATURBATE_API_URL ? 'railway-variable' : 'missing'), status: cbCache.status, count: cbCache.count, fetchedAt: cbCache.fetchedAt, error: cbCache.error });
+});
+app.post('/api/admin/providers/config', admin, async (req, res) => {
+  const url = String(req.body?.chaturbateApiUrl || '').trim();
+  if (!safeCbUrl(url)) return res.status(400).json({ error: 'Enter the official Chaturbate affiliate Users Online API URL.' });
+  try {
+    await pool.query("INSERT INTO app_settings(key,value,updated_at) VALUES('chaturbate_api_url',$1::jsonb,now()) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value,updated_at=now()", [JSON.stringify({ url })]);
+    chaturbateSavedUrl = url;
+    cbCache = { status: 'configured', count: 0, rooms: [], error: null, fetchedAt: null };
+    res.json({ ok: true, message: 'Chaturbate API URL saved in PostgreSQL.' });
+  } catch (error) { res.status(500).json({ error: 'Could not save Chaturbate API URL.' }); }
+});
+app.post('/api/admin/providers/chaturbate/test', admin, async (req, res) => {
+  try {
+    const data = await refreshChaturbate();
+    res.json({ ok: true, provider: 'chaturbate', count: data.count, fetchedAt: data.fetchedAt, preview: data.rooms.slice(0, 3) });
+  } catch (error) { res.status(502).json({ ok: false, error: error.message, cachedCount: cbCache.count }); }
+});
 const {fetchStripcashModels}=require('./providers/stripcash');app.post('/api/admin/providers/stripcash/refresh',admin,async(req,res)=>{try{res.json(await fetchStripcashModels())}catch(e){res.status(502).json({error:e.message})}});
 
 // BongaCash Models Online V2 integration. The URL is environment-backed for
@@ -198,9 +259,12 @@ async function refreshBongaCash() {
 }
 app.get('/api/providers/bongacash/rooms', async (req, res) => {
   const refreshWindowMs = Math.max(60000, Math.min(3600000, Number(process.env.BONGACASH_REFRESH_MS) || 300000));
-  const isStale = !bongaCache.fetchedAt || (Date.now() - Date.parse(bongaCache.fetchedAt) > refreshWindowMs);
-  if (isStale && currentBongaUrl() && !bongaRefreshPromise && Date.now() - bongaLastAttemptAt >= refreshWindowMs) refreshBongaCash().catch(() => {});
-  res.json({ provider: 'bongacash', status: bongaCache.status, count: bongaCache.count, models: bongaCache.models || [], fetchedAt: bongaCache.fetchedAt, stale: isStale, error: bongaCache.error });
+  let isStale = !bongaCache.fetchedAt || (Date.now() - Date.parse(bongaCache.fetchedAt) > refreshWindowMs);
+  if (isStale && currentBongaUrl() && !bongaRefreshPromise && Date.now() - bongaLastAttemptAt >= 60000) {
+    try { await refreshBongaCash(); } catch (error) { /* expose the provider error in the response */ }
+    isStale = !bongaCache.fetchedAt || (Date.now() - Date.parse(bongaCache.fetchedAt) > refreshWindowMs);
+  }
+  res.json({ provider: 'bongacash', status: bongaCache.status, count: bongaCache.count, models: bongaCache.models || [], fetchedAt: bongaCache.fetchedAt, stale: isStale, error: bongaCache.error, diagnostics: bongaCache.diagnostics || null });
 });
 app.get('/api/admin/providers/bongacash/config', admin, (req, res) => {
   res.json({ configured: !!currentBongaUrl(), url: currentBongaUrl(), source: bongaRuntimeUrl ? 'runtime' : (bongaSavedUrl ? 'database' : (process.env.BONGACASH_MODELS_URL ? 'railway-variable' : 'missing')), limit: 50, refreshMs: Number(process.env.BONGACASH_REFRESH_MS) || 300000, status: bongaCache.status, count: bongaCache.count, fetchedAt: bongaCache.fetchedAt, error: bongaCache.error });
@@ -218,7 +282,7 @@ app.post('/api/admin/providers/bongacash/config', admin, async (req, res) => {
 app.post('/api/admin/providers/bongacash/test', admin, async (req, res) => {
   try {
     const data = await refreshBongaCash();
-    res.json({ ok: true, provider: 'bongacash', count: data.count, requestedLimit: data.requestedLimit, fetchedAt: data.fetchedAt, preview: data.models.slice(0, 3) });
+    res.json({ ok: true, provider: 'bongacash', count: data.count, requestedLimit: data.requestedLimit, fetchedAt: data.fetchedAt, diagnostics: data.diagnostics || null, preview: data.models.slice(0, 3) });
   } catch (error) { res.status(502).json({ ok: false, error: error.message, cachedCount: bongaCache.count }); }
 });
 app.post('/api/admin/providers/bongacash/refresh', admin, async (req, res) => {
@@ -229,6 +293,7 @@ app.post('/api/admin/providers/bongacash/refresh', admin, async (req, res) => {
 });
 const bongaRefreshMs = Math.max(60000, Math.min(3600000, Number(process.env.BONGACASH_REFRESH_MS) || 300000));
 setInterval(() => { if (currentBongaUrl()) refreshBongaCash().catch(error => console.error('BongaCash refresh failed:', error.message)); }, bongaRefreshMs).unref();
+setInterval(() => { if (currentChaturbateUrl()) refreshChaturbate().catch(error => console.error('Chaturbate refresh failed:', error.message)); }, 300000).unref();
 
 
 // Server-authoritative BongaCash viewing billing: 10-second preview, then $1 per full minute.
@@ -364,4 +429,4 @@ async function sweepViewingSessions() {
 }
 
 app.use((err,req,res,next)=>{console.error(err);res.status(400).json({error:'Request failed'})});
-const port=Number(process.env.PORT||3000);init().then(()=>{setInterval(()=>sweepViewingSessions().catch(e=>console.error('Viewing billing sweep failed:',e.message)),5000).unref();server.listen(port,'0.0.0.0',()=>console.log('SEX-CHAT V7 listening on '+port))}).catch(e=>{console.error('Database initialization failed:',e);process.exit(1)});
+const port=Number(process.env.PORT||3000);init().then(()=>{setInterval(()=>sweepViewingSessions().catch(e=>console.error('Viewing billing sweep failed:',e.message)),5000).unref();server.listen(port,'0.0.0.0',()=>{console.log('SEX-CHAT V7 listening on '+port);if(currentBongaUrl())refreshBongaCash().catch(e=>console.error('BongaCash startup refresh failed:',e.message));if(currentChaturbateUrl())refreshChaturbate().catch(e=>console.error('Chaturbate startup refresh failed:',e.message));})}).catch(e=>{console.error('Database initialization failed:',e);process.exit(1)});

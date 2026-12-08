@@ -157,11 +157,22 @@ async function fetchBongaCashModels({ url, limit = DEFAULT_LIMIT } = {}) {
   const models = extractModels(payload);
   if (!models) throw new Error('BongaCash JSON response does not contain a recognized models array');
 
-  const normalized = models
-    .filter(model => isFemale(model) && isPublicAvailable(model))
-    .map(normalizeModel)
-    .filter(Boolean)
-    .slice(0, requestedLimit);
+  const femaleModels = models.filter(isFemale);
+  const publicFemaleModels = femaleModels.filter(isPublicAvailable);
+  const normalized = publicFemaleModels.map(normalizeModel).filter(Boolean).slice(0, requestedLimit);
+  const genderCounts = {};
+  for (const model of models) {
+    const gender = String(model?.gender ?? model?.sex ?? '(missing)').trim().toLowerCase() || '(empty)';
+    genderCounts[gender] = (genderCounts[gender] || 0) + 1;
+  }
+  const diagnostics = {
+    rawModels: models.length,
+    femaleMatches: femaleModels.length,
+    publicFemaleMatches: publicFemaleModels.length,
+    normalizedModels: normalized.length,
+    genderCounts,
+    sampleFieldNames: models[0] && typeof models[0] === 'object' ? Object.keys(models[0]).slice(0, 40) : []
+  };
 
   return {
     provider: 'bongacash',
@@ -169,6 +180,7 @@ async function fetchBongaCashModels({ url, limit = DEFAULT_LIMIT } = {}) {
     count: normalized.length,
     requestedLimit,
     models: normalized,
+    diagnostics,
     fetchedAt: new Date().toISOString()
   };
 }
