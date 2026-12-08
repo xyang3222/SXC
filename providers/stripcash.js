@@ -3,7 +3,7 @@
 // Do not replace this with a guessed/public website endpoint.
 const ALLOWED_FIELDS = new Set([
   'id','username','nickname','displayName','country','countryCode','gender',
-  'tags','viewers','viewersCount','thumbnail','preview','avatar','isOnline',
+  'tags','viewers','viewersCount','thumbnail','thumbnailUrl','thumbnail_url','image_url','imageUrl','image_url_640x480','image_url_360x270','preview','previewUrl','preview_url','snapshot','snapshotUrl','snapshot_url','avatar','isOnline','embedUrl','embed_url','iframe_embed','iframeEmbed','playerUrl','player_url',
   'status','profileUrl','roomUrl','privacy','isPrivate','private','isHidden','hidden',
   'isAvailable','stream','CDNConfig'
 ]);
@@ -64,12 +64,13 @@ function normalizeModel(m) {
     gender: getFirst(m, ['gender']),
     tags: getFirst(m, ['tags','tagList']) || [],
     viewers: getFirst(m, ['viewers','viewersCount','viewerCount']),
-    thumbnail: safeImageUrl(getFirst(m, ['thumbnail','thumbnailUrl','thumbnail_url','preview','previewUrl','preview_url','snapshot','snapshotUrl','snapshot_url','image','imageUrl','image_url','avatar','avatarUrl','avatar_url'])),
+    thumbnail: safeImageUrl(getFirst(m, ['image_url_640x480','image_url_360x270','thumbnail','thumbnailUrl','thumbnail_url','preview','previewUrl','preview_url','snapshot','snapshotUrl','snapshot_url','image','imageUrl','image_url','avatar','avatarUrl','avatar_url'])),
+    embedChatUrl: safeProviderUrl(getFirst(m, ['embedUrl','embed_url','iframe_embed','iframeEmbed','playerUrl','player_url'])),
     isOnline: getFirst(m, ['isOnline','online','status']) ?? true,
     profileUrl: safeProviderUrl(getFirst(m, ['profileUrl','profile_url','url'])),
     roomUrl: safeProviderUrl(getFirst(m, ['roomUrl','room_url','chatUrl','chat_url','profileUrl','profile_url','url'])),
     // Playback is intentionally not synthesized from undocumented stream data.
-    playerMode: 'stripcash-authorized-player-required'
+    playerMode: getFirst(m, ['embedUrl','embed_url','iframe_embed','iframeEmbed','playerUrl','player_url']) ? 'authorized-embed-candidate' : 'authorized-player-required'
   };
   for (const k of Object.keys(out)) if (out[k] === null) delete out[k];
   return out;
