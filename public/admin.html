@@ -56,6 +56,15 @@ th{color:#f1d4df}
 .admin-light .side a.active{color:#fff}
 .admin-light .tablewrap{color:#211d25}
 @media(max-width:700px){.admin-toolbar{justify-content:space-between;flex-wrap:wrap}.admin-toolbar-left{gap:5px}.admin-tool-btn{padding:8px 9px;font-size:12px}}
+
+/* V9 targeted layout fixes */
+#dashboard > .grid{grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch}
+#dashboard > .grid > .panel{min-width:0}
+.admin-bell{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;line-height:1!important;vertical-align:middle}
+.admin-bell svg{display:block;flex:0 0 17px}
+.admin-bell span{display:inline-flex!important;align-items:center;justify-content:center;vertical-align:middle;margin:0!important;line-height:1!important;flex:0 0 auto}
+@media(max-width:760px){#dashboard > .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:460px){#dashboard > .grid{grid-template-columns:1fr}}
 </style></head><body><aside class="side"><div class="brand"><b>SEX</b>-CHAT <small style="font-size:10px">ADMIN</small></div><nav><a class="active" onclick="show('dashboard',this)">Dashboard</a><a onclick="show('users',this)">Registered Users</a><a onclick="show('moderation',this)">Member Moderation</a><a onclick="show('providers',this)">Live API / WebSocket</a><a onclick="show('payments',this)">Crypto Addresses</a><a onclick="show('finance',this)">Wallet & Deposits</a><a onclick="show('support',this)">Customer Support</a><a onclick="show('logs',this)">Operation Logs</a></nav></aside>
 <main class="main"><div class="admin-toolbar"><div class="admin-toolbar-left"><button class="admin-tool-btn" id="adminThemeToggle" type="button" onclick="toggleAdminTheme()">◐ Light / Dark</button><button class="admin-tool-btn" id="adminLangToggle" type="button" onclick="toggleAdminLanguage()">中文 / English</button><button class="admin-tool-btn" id="adminVoiceToggle" type="button" onclick="toggleAdminVoice()">Enable voice</button></div><div class="admin-notify-wrap"><button class="admin-tool-btn admin-bell" type="button" onclick="toggleAdminNotifications()" aria-label="Notifications"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg> <span id="adminUnreadCount">0</span></button><div class="admin-notify-panel" id="adminNotifyPanel"><div class="admin-notify-head"><strong>Notifications</strong><button type="button" onclick="markAllAdminNotificationsRead()">Mark all read</button></div><div id="adminNotificationsList">No new notifications.</div></div></div></div><h1 id="heading">Dashboard</h1>
 <section id="dashboard" class="section active"><div class="grid"><div class="panel">Registered users<h2 id="usercount">0</h2></div><div class="panel">Online visitors<h2 id="onlineVisitorCount">0</h2><small>Active website visitors · last 90 seconds</small></div><div class="panel">Provider connections<h2><span id="providerCount">0</span> / <span id="providerTotal">3</span></h2></div><div class="panel">Pending deposits<h2 id="pendingDepositCount">0</h2></div></div><div class="panel"><h3>Admin security</h3><p class="help">Use role-based admin authentication, MFA and server-side authorization. Password changes must use a one-time reset link; admins must never view plaintext passwords.</p></div></section>
@@ -140,9 +149,31 @@ async function markAllAdminNotificationsRead(){try{await adminFetch('/api/admin/
 function toggleAdminTheme(){document.body.classList.toggle('admin-light');localStorage.setItem('sexchat_admin_theme',document.body.classList.contains('admin-light')?'light':'dark')}
 const adminZh={'Dashboard':'仪表盘','Registered Users':'注册用户','Member Moderation':'会员管理','Live API / WebSocket':'直播 API / WebSocket','Crypto Addresses':'加密货币地址','Wallet & Deposits':'钱包与存款','Customer Support':'客户支持','Operation Logs':'操作日志','Registered users':'注册用户','Online visitors':'在线人数','Provider connections':'服务商连接','Pending deposits':'待处理存款','Admin security':'管理员安全','Search User UID / email / IP':'搜索用户 UID / 邮箱 / IP','Search / Refresh':'搜索 / 刷新','User UID':'用户 UID','Email / Username':'邮箱 / 用户名','Registered':'注册时间','Registration IP':'注册 IP','Method':'方式','Status':'状态','Last login (US time)':'最后登录（美国时间）','Last login IP / Device':'最后登录 IP / 设备','Active live rooms':'正在直播的房间','Customer activity · room / private-chat links / device / balance':'客户活动 · 房间 / 私聊入口 / 设备 / 余额','Refresh activity':'刷新活动','Administrator actions':'管理员操作','Customer':'客户','Activity':'活动','Room ID':'房间 ID','Model':'模特','Started (US time)':'开始时间（美国）','Last activity':'最后活动','IP':'IP 地址','Device':'设备','Previous balance':'之前余额','Current balance':'当前余额','Balance before':'操作前余额','Balance after':'操作后余额','Operator':'操作人','Time (US)':'时间（美国）','Wallet balance changes':'钱包余额变动','Administrator actions':'管理员操作','Active live rooms':'当前活跃房间','Customer activity':'客户活动','New deposit order':'新存款订单','Wallet balance adjusted':'钱包余额已调整','active':'正常','pending':'待处理','approved':'已批准','rejected':'已拒绝','live_room_enter':'进入直播间','live_room_exit':'离开直播间','private_chat_link_opened':'打开私聊联系链接','force_logout':'强制退出','wallet_credit':'钱包加款','wallet_debit':'钱包扣款','deposit_approve':'存款已批准','deposit_reject':'存款已拒绝','Notifications':'通知','Mark all read':'全部标记为已读','Enable voice':'启用语音','Light / Dark':'浅色 / 深色','No active rooms.':'当前没有活跃房间。','No customer activity yet.':'暂无客户活动记录。','No wallet operations recorded.':'暂无钱包操作记录。','Deposit history':'存款历史','Order / UID':'订单 / UID','Amount':'数量','Network':'支付网络','TxID':'交易 ID','IP / Time':'IP / 时间','Screenshot':'付款截图','Status / Review':'状态 / 审核'};
 let adminLang='en';
-function applyAdminLanguage(){const map=adminLang==='zh'?adminZh:Object.fromEntries(Object.entries(adminZh).map(([a,b])=>[b,a]));const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);nodes.forEach(n=>{const t=n.nodeValue.trim();if(map[t])n.nodeValue=n.nodeValue.replace(t,map[t])});document.querySelectorAll('[placeholder]').forEach(el=>{if(map[el.placeholder])el.placeholder=map[el.placeholder]});document.getElementById('adminLangToggle').textContent=adminLang==='en'?'中文 / English':'English / 中文'}
-function toggleAdminLanguage(){adminLang=adminLang==='en'?'zh':'en';applyAdminLanguage()}
-try{const adminTranslationObserver=new MutationObserver(()=>{if(adminLang==='zh')applyAdminLanguage()});adminTranslationObserver.observe(document.body,{childList:true,subtree:true})}catch(e){}
+function applyAdminLanguage(){
+ const map=adminLang==='zh'?adminZh:Object.fromEntries(Object.entries(adminZh).map(([en,zh])=>[zh,en]));
+ const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+ const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+ nodes.forEach(node=>{
+   const parent=node.parentElement;
+   if(!parent||parent.closest('script,style,textarea,pre,code'))return;
+   const original=node.nodeValue;
+   const trimmed=original.trim();
+   if(!trimmed||!Object.prototype.hasOwnProperty.call(map,trimmed))return;
+   const leading=original.match(/^\\s*/)?.[0]||'';
+   const trailing=original.match(/\\s*$/)?.[0]||'';
+   node.nodeValue=leading+map[trimmed]+trailing;
+ });
+ document.querySelectorAll('[placeholder]').forEach(el=>{
+   const translated=map[el.getAttribute('placeholder')];
+   if(translated)el.setAttribute('placeholder',translated);
+ });
+ const toggle=document.getElementById('adminLangToggle');
+ if(toggle)toggle.textContent=adminLang==='en'?'中文 / English':'English / 中文';
+}
+function toggleAdminLanguage(){
+ adminLang=adminLang==='en'?'zh':'en';
+ applyAdminLanguage();
+}
 try{if(localStorage.getItem('sexchat_admin_theme')==='light')document.body.classList.add('admin-light')}catch(e){}
 setTimeout(()=>{loadAdminNotifications();},2500);
 

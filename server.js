@@ -407,7 +407,13 @@ app.post('/api/viewing/start', auth, async (req, res) => {
       return res.status(402).json({ error: 'Your wallet balance is too low to start a paid live room. Please add funds first.', balance: balance.toFixed(2), requiredBalance: LIVE_RATE_USD });
     }
     await c.query("UPDATE viewing_sessions SET status='ended',ended_at=now(),ended_reason='replaced_by_new_room' WHERE member_id=$1 AND status='active'", [req.member.memberId]);
-    const sessionId = crypto.randomUUID();
+    let sessionId = '';
+    for (let attempt = 0; attempt < 12; attempt++) {
+      const candidate = String(crypto.randomInt(100000, 1000000));
+      const taken = await c.query('SELECT 1 FROM viewing_sessions WHERE id=$1 LIMIT 1', [candidate]);
+      if (!taken.rowCount) { sessionId = candidate; break; }
+    }
+    if (!sessionId) throw new Error('Could not allocate a unique six-digit room ID');
     const started = await c.query(`INSERT INTO viewing_sessions(id,member_id,provider,model_username,free_until,last_billed_at,last_heartbeat_at)
       VALUES($1,$2,'bongacash',$3,now()+($4::text||' seconds')::interval,now()+($4::text||' seconds')::interval,now()) RETURNING started_at,free_until`,
       [sessionId, req.member.memberId, model.username, LIVE_FREE_SECONDS]);
