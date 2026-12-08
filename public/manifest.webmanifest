@@ -1,0 +1,18 @@
+{
+  "name": "SEX-CHAT",
+  "short_name": "SEX-CHAT",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0b0a0e",
+  "theme_color": "#8e1d30",
+  "description": "SEX-CHAT live chat and private connections",
+  "icons": [
+    {
+      "src": "/assets/sexchat-app-icon.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
