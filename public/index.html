@@ -414,9 +414,9 @@ body.light .page textarea::placeholder { color:#514b56 !important; opacity:1 !im
 
 /* V8 targeted fixes: readable light mode, complete activity labels and room ID visibility. */
 .special-card{overflow:hidden}
-.special-card-body{padding:28px 16px 12px!important;overflow:visible!important;min-height:0}
-.special-card .special-kicker{display:block!important;height:auto!important;min-height:17px;line-height:1.65!important;padding:2px 0 1px!important;margin:0 0 4px!important;overflow:visible!important;white-space:normal!important;clip:auto!important}
-.special-card h3{margin-top:5px!important;line-height:1.35}
+.special-card-body{padding:18px 16px 12px!important;overflow:visible!important;min-height:0}
+.special-card .special-kicker{display:block!important;height:auto!important;min-height:17px;line-height:1.65!important;padding:2px 0 1px!important;margin:0 0 11px!important;overflow:visible!important;white-space:normal!important;clip:auto!important}
+.special-card h3{margin-top:11px!important;line-height:1.35}
 .room-id-display{font-size:12px;color:var(--muted);display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap}
 .room-id-display strong{font-family:monospace;color:var(--text);user-select:all;overflow-wrap:anywhere}
 body.light{--text:#17131b;--muted:#35303a;--line:#bdb6c2}
@@ -431,7 +431,7 @@ body.light .page .special-card .special-kicker{color:#ffd36a!important}
 body.light .page .special-card h3{color:#ffe0a0!important}
 body.light .page .special-card p{color:#f0d9c8!important}
 body.light .page .wallet-gold-banner,body.light .page .wallet-gold-banner *{color:#fff!important}
-@media(max-width:700px){.special-card-body{padding-top:24px!important}}
+@media(max-width:700px){.special-card-body{padding-top:16px!important}.special-card .special-kicker{margin-bottom:9px!important}.special-card h3{margin-top:9px!important}}
 </style></head><body>
 <header class="top"><div class="brand-lockup"><img class="brand-mark" src="/assets/female-mark.png" alt=""><div class="brand-copy"><div class="brand"><b>SEX</b>-CHAT</div><div class="brand-tagline">LIVE CHAT · PRIVATE CONNECTIONS</div></div></div><div class="topright"><button class="iconbtn" title="Toggle light/dark" onclick="toggleTheme()">◐</button><button class="btn alt" onclick="showPage('promotions')">Promotions</button><button class="btn alt" onclick="showPage('wallet')">Wallet <span id="topbal">$0.00</span></button><button class="btn alt" id="loginBtn" onclick="openAuth()">Log in</button><button class="btn" id="registerBtn" onclick="openAuth(true)">Register</button><button class="btn alt" id="accountBtn" style="display:none" onclick="showPage('wallet')">My account</button><button class="btn alt" id="logoutBtn" style="display:none" onclick="memberLogout()">Log out</button></div></header>
 <main class="wrap">
@@ -645,7 +645,7 @@ async function createDeposit(){
 async function loadDepositHistory(){
  const box=document.getElementById('history');if(!box)return;
  try{const r=await fetch('/api/deposits/mine',{credentials:'same-origin',cache:'no-store'});if(!r.ok){box.textContent='Log in to view your deposit history.';return}const d=await r.json();const rows=d.orders||[];box.replaceChildren();if(!rows.length){box.textContent='No deposits yet.';return}
- const wrap=document.createElement('div');wrap.style.overflowX='auto';const table=document.createElement('table');table.className='deposit-table';const thead=document.createElement('thead'),head=document.createElement('tr');['ORDER ID','数量（USDT）','PAYMENT NETWORK','TRANSACTION ID','TIME (US)','STATUS'].forEach(label=>{const th=document.createElement('th');th.textContent=label;head.append(th)});thead.append(head);const tbody=document.createElement('tbody');rows.forEach(o=>{const tr=document.createElement('tr');const usTime=o.submitted_at?new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true}).format(new Date(o.submitted_at)):'—';[o.order_no,Number(o.amount||0).toFixed(2)+' '+(o.asset||'USDT'),o.network||'—',o.txid||'—',usTime,String(o.status||'pending').toUpperCase()].forEach((value,index)=>{const td=document.createElement('td');td.textContent=value;if(index===1)td.className='deposit-amount';if(index===5)td.className='status-'+String(o.status||'pending').toLowerCase();tr.append(td)});tbody.append(tr)});table.append(thead,tbody);wrap.append(table);box.append(wrap);
+ const wrap=document.createElement('div');wrap.style.overflowX='auto';const table=document.createElement('table');table.className='deposit-table';const thead=document.createElement('thead'),head=document.createElement('tr');['ORDER ID','数量（USDT）','PAYMENT NETWORK','TRANSACTION ID','TIME (US)','STATUS','REASON'].forEach(label=>{const th=document.createElement('th');th.textContent=label;head.append(th)});thead.append(head);const tbody=document.createElement('tbody');rows.forEach(o=>{const tr=document.createElement('tr');const usTime=o.submitted_at?new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true}).format(new Date(o.submitted_at)):'—';[o.order_no,Number(o.amount||0).toFixed(2)+' '+(o.asset||'USDT'),o.network||'—',o.txid||'—',usTime,String(o.status||'pending').toUpperCase(),o.frontend_remark||o.rejection_reason||'—'].forEach((value,index)=>{const td=document.createElement('td');td.textContent=value;if(index===1)td.className='deposit-amount';if(index===5)td.className='status-'+String(o.status||'pending').toLowerCase();if(index===6)td.style.whiteSpace='normal';tr.append(td)});tbody.append(tr)});table.append(thead,tbody);wrap.append(table);box.append(wrap);
  }catch(e){box.textContent='Could not load deposit history.'}
 }
 
