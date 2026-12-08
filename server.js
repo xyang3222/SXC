@@ -3,7 +3,7 @@ const express=require('express'),http=require('http'),path=require('path'),crypt
 const {Pool}=require('pg'); const bcrypt=require('bcryptjs'); const multer=require('multer'); const helmet=require('helmet'); const rateLimit=require('express-rate-limit'); const {Server}=require('socket.io');
 const {fetchBongaCashModels,validateModelsUrl}=require('./providers/bongacash');
 const app=express(),server=http.createServer(app),io=new Server(server);
-app.set('trust proxy',process.env.TRUST_PROXY==='true'?1:false); app.use(helmet({contentSecurityPolicy:false})); app.use(express.json({limit:'2mb'}));
+app.set('trust proxy',process.env.TRUST_PROXY==='true'?1:false); app.use(helmet({contentSecurityPolicy:false})); app.use(express.json({limit:'7mb'}));
 const pool=new Pool({connectionString:process.env.DATABASE_URL,ssl:process.env.PGSSLMODE==='disable'?false:{rejectUnauthorized:false},max:10});
 const uploadDir=process.env.UPLOAD_DIR||'/app/data/uploads'; fs.mkdirSync(uploadDir,{recursive:true});
 const upload=multer({storage:multer.diskStorage({destination:uploadDir,filename:(r,f,cb)=>cb(null,crypto.randomUUID()+path.extname(f.originalname).toLowerCase())}),limits:{fileSize:5*1024*1024},fileFilter:(r,f,cb)=>['image/jpeg','image/png','image/webp'].includes(f.mimetype)?cb(null,true):cb(new Error('Screenshot must be JPG, PNG or WEBP'))});
@@ -13,7 +13,9 @@ async function init(){await pool.query(`CREATE TABLE IF NOT EXISTS members(id BI
 CREATE TABLE IF NOT EXISTS auth_sessions(token_hash TEXT PRIMARY KEY,member_id BIGINT NOT NULL REFERENCES members(id) ON DELETE CASCADE,expires_at TIMESTAMPTZ NOT NULL);
 CREATE TABLE IF NOT EXISTS admin_sessions(token_hash TEXT PRIMARY KEY,actor TEXT NOT NULL,expires_at TIMESTAMPTZ NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT now());
 UPDATE auth_sessions SET expires_at=now()+interval '100 years';
-CREATE TABLE IF NOT EXISTS payment_methods(network TEXT PRIMARY KEY,asset TEXT NOT NULL,address TEXT NOT NULL DEFAULT '',qr_path TEXT,enabled BOOLEAN NOT NULL DEFAULT false,updated_at TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS payment_methods(network TEXT PRIMARY KEY,asset TEXT NOT NULL,address TEXT NOT NULL DEFAULT '',qr_path TEXT,qr_data BYTEA,qr_mime TEXT,enabled BOOLEAN NOT NULL DEFAULT false,updated_at TIMESTAMPTZ NOT NULL DEFAULT now());
+ALTER TABLE payment_methods ADD COLUMN IF NOT EXISTS qr_data BYTEA;
+ALTER TABLE payment_methods ADD COLUMN IF NOT EXISTS qr_mime TEXT;
 CREATE TABLE IF NOT EXISTS deposits(id BIGSERIAL PRIMARY KEY,order_no TEXT UNIQUE NOT NULL,member_id BIGINT NOT NULL REFERENCES members(id),amount NUMERIC(28,10) NOT NULL CHECK(amount>0),asset TEXT NOT NULL,network TEXT NOT NULL,txid TEXT NOT NULL,screenshot_path TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN('pending','approved','rejected')),submit_ip TEXT NOT NULL,submitted_at TIMESTAMPTZ NOT NULL DEFAULT now(),reviewed_by TEXT,reviewed_at TIMESTAMPTZ,rejection_reason TEXT,UNIQUE(network,txid));
 CREATE TABLE IF NOT EXISTS wallets(member_id BIGINT PRIMARY KEY REFERENCES members(id),balance NUMERIC(28,10) NOT NULL DEFAULT 0 CHECK(balance>=0),updated_at TIMESTAMPTZ NOT NULL DEFAULT now());
 CREATE TABLE IF NOT EXISTS ledger(id BIGSERIAL PRIMARY KEY,member_id BIGINT NOT NULL REFERENCES members(id),deposit_id BIGINT REFERENCES deposits(id),type TEXT NOT NULL CHECK(type IN('deposit','admin_credit','admin_debit')),amount NUMERIC(28,10) NOT NULL CHECK(amount<>0),balance_before NUMERIC(28,10) NOT NULL,balance_after NUMERIC(28,10) NOT NULL,reason TEXT NOT NULL,actor TEXT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT now(),idempotency_key TEXT UNIQUE NOT NULL);
@@ -27,7 +29,11 @@ CREATE TABLE IF NOT EXISTS app_migrations(key TEXT PRIMARY KEY,applied_at TIMEST
 CREATE TABLE IF NOT EXISTS app_settings(key TEXT PRIMARY KEY,value JSONB NOT NULL,updated_at TIMESTAMPTZ NOT NULL DEFAULT now());
 CREATE TABLE IF NOT EXISTS model_telegram_contacts(provider TEXT NOT NULL,model_username TEXT NOT NULL,telegram_username TEXT NOT NULL,updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),PRIMARY KEY(provider,model_username));
 `);
- const savedBonga=await pool.query("SELECT value FROM app_settings WHERE key='bongacash_models_url'"); if(savedBonga.rowCount){const v=savedBonga.rows[0].value;bongaSavedUrl=String(typeof v==='string'?v:(v?.url||''));} const migrationConn=await pool.connect(); try { await migrationConn.query('BEGIN'); const billingMigration=await migrationConn.query("SELECT key FROM app_migrations WHERE key='live-viewing-billing-v1'"); if(!billingMigration.rowCount){await migrationConn.query("ALTER TABLE ledger DROP CONSTRAINT IF EXISTS ledger_type_check");await migrationConn.query("ALTER TABLE ledger ADD CONSTRAINT ledger_type_check CHECK(type IN('deposit','admin_credit','admin_debit','viewing_charge'))");await migrationConn.query("INSERT INTO app_migrations(key) VALUES('live-viewing-billing-v1') ON CONFLICT DO NOTHING");} await migrationConn.query('COMMIT'); } catch(e) { await migrationConn.query('ROLLBACK').catch(()=>{}); throw e; } finally { migrationConn.release(); } for(const [k,[a,n]] of Object.entries(NETS))await pool.query('INSERT INTO payment_methods(network,asset,address,enabled) VALUES($1,$2,$3,false) ON CONFLICT(network) DO NOTHING',[k,a,'']); const migration=await pool.query("INSERT INTO app_migrations(key) VALUES('restore-configured-payment-networks-v1') ON CONFLICT DO NOTHING RETURNING key"); if(migration.rowCount)await pool.query("UPDATE payment_methods SET enabled=true,updated_at=now() WHERE length(trim(address))>0"); }
+ const savedBonga=await pool.query("SELECT value FROM app_settings WHERE key='bongacash_models_url'"); if(savedBonga.rowCount){const v=savedBonga.rows[0].value;bongaSavedUrl=String(typeof v==='string'?v:(v?.url||''));} const migrationConn=await pool.connect(); try { await migrationConn.query('BEGIN'); const billingMigration=await migrationConn.query("SELECT key FROM app_migrations WHERE key='live-viewing-billing-v1'"); if(!billingMigration.rowCount){await migrationConn.query("ALTER TABLE ledger DROP CONSTRAINT IF EXISTS ledger_type_check");await migrationConn.query("ALTER TABLE ledger ADD CONSTRAINT ledger_type_check CHECK(type IN('deposit','admin_credit','admin_debit','viewing_charge'))");await migrationConn.query("INSERT INTO app_migrations(key) VALUES('live-viewing-billing-v1') ON CONFLICT DO NOTHING");} await migrationConn.query('COMMIT'); } catch(e) { await migrationConn.query('ROLLBACK').catch(()=>{}); throw e; } finally { migrationConn.release(); } for(const [k,[a,n]] of Object.entries(NETS))await pool.query('INSERT INTO payment_methods(network,asset,address,enabled) VALUES($1,$2,$3,false) ON CONFLICT(network) DO NOTHING',[k,a,'']);
+ // Migrate any QR files still present on the old persistent upload volume into PostgreSQL.
+ const legacyQr=await pool.query('SELECT network,qr_path FROM payment_methods WHERE qr_data IS NULL AND qr_path LIKE $1',['/uploads/%']);
+ for(const row of legacyQr.rows){try{const file=path.join(uploadDir,path.basename(row.qr_path));const data=fs.readFileSync(file);const ext=path.extname(file).toLowerCase();const mime=ext==='.jpg'||ext==='.jpeg'?'image/jpeg':ext==='.webp'?'image/webp':'image/png';await pool.query('UPDATE payment_methods SET qr_data=$1,qr_mime=$2 WHERE network=$3 AND qr_data IS NULL',[data,mime,row.network]);}catch(e){console.warn('Legacy payment QR migration skipped for '+row.network+': '+e.message)}}
+ const migration=await pool.query("INSERT INTO app_migrations(key) VALUES('restore-configured-payment-networks-v1') ON CONFLICT DO NOTHING RETURNING key"); if(migration.rowCount)await pool.query("UPDATE payment_methods SET enabled=true,updated_at=now() WHERE length(trim(address))>0"); }
 function sessionToken(req){
  const bearer=(req.get('authorization')||'').replace(/^Bearer\s+/i,'').trim();
  if(bearer)return bearer;
@@ -92,7 +98,7 @@ app.get('/api/market-rates',async(req,res)=>{
   res.set('Cache-Control','no-store');res.json({rates:marketRateCache.rates,updatedAt:new Date(marketRateCache.updatedAt).toISOString(),source:'CoinGecko'});
  }catch(e){console.error('Market rates unavailable:',e.message);if(marketRateCache.rates)return res.json({rates:marketRateCache.rates,updatedAt:new Date(marketRateCache.updatedAt).toISOString(),source:'CoinGecko',stale:true});res.status(503).json({error:'Live cryptocurrency rates are temporarily unavailable. Please try again.'})}
 });
-app.get('/api/deposits/networks',async(req,res)=>{try{const q=await pool.query("SELECT network,asset,address,qr_path,enabled FROM payment_methods WHERE enabled=true AND length(trim(address))>0 ORDER BY CASE network WHEN 'USDT-TRC20' THEN 1 WHEN 'ETH-ERC20' THEN 2 WHEN 'BNB-BEP20' THEN 3 WHEN 'BTC' THEN 4 ELSE 5 END");res.json({networks:q.rows})}catch(e){console.error('Load deposit networks failed:',e.message);res.status(503).json({error:'Could not load payment networks'})}});
+app.get('/api/deposits/networks',async(req,res)=>{try{const q=await pool.query("SELECT network,asset,address,CASE WHEN qr_data IS NOT NULL THEN 'data:'||COALESCE(qr_mime,'image/png')||';base64,'||replace(encode(qr_data,'base64'),E'\n','') ELSE qr_path END AS qr_path,enabled FROM payment_methods WHERE enabled=true AND length(trim(address))>0 ORDER BY CASE network WHEN 'USDT-TRC20' THEN 1 WHEN 'ETH-ERC20' THEN 2 WHEN 'BNB-BEP20' THEN 3 WHEN 'BTC' THEN 4 ELSE 5 END");res.json({networks:q.rows})}catch(e){console.error('Load deposit networks failed:',e.message);res.status(503).json({error:'Could not load payment networks'})}});
 app.post('/api/deposits',auth,upload.single('screenshot'),async(req,res)=>{const c=await pool.connect();let committed=false;try{const network=String(req.body.network||''),txid=String(req.body.txid||'').trim(),amount=String(req.body.amount||'');if(!NETS[network]||!/^\d+(\.\d{1,10})?$/.test(amount)||Number(amount)<=0||!txid||txid.length<12||!req.file)throw new Error('Provide a valid amount, supported network, TxID and payment screenshot');const [asset]=NETS[network];const order='DEP-'+new Date().toISOString().slice(0,10).replace(/-/g,'')+'-'+crypto.randomBytes(4).toString('hex').toUpperCase();await c.query('BEGIN');const pm=await c.query('SELECT enabled FROM payment_methods WHERE network=$1',[network]);if(!pm.rows[0]?.enabled)throw new Error('This deposit network is currently disabled');const q=await c.query(`INSERT INTO deposits(order_no,member_id,amount,asset,network,txid,screenshot_path,submit_ip) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,[order,req.member.memberId,amount,asset,network,txid,'/uploads/'+req.file.filename,ip(req)]);await c.query('COMMIT');committed=true;await notifyTelegram(q.rows[0],req.member.uid);res.status(201).json({ok:true,order:q.rows[0],message:'Deposit proof submitted. Your wallet will be credited after admin verification.'})}catch(e){await c.query('ROLLBACK').catch(()=>{});if(req.file&&!committed){try{fs.unlinkSync(path.join(uploadDir,req.file.filename))}catch{}}console.error('Deposit submission failed:',e.message);res.status(e.code==='23505'?409:400).json({error:e.code==='23505'?'This transaction ID has already been submitted.':(e.message||'Deposit submission failed')})}finally{c.release()}});
 async function notifyTelegram(d,uid){const token=process.env.TELEGRAM_BOT_TOKEN;if(!token)return;const targets=[process.env.TELEGRAM_GROUP_CHAT_ID,process.env.TELEGRAM_ADMIN_CHAT_ID].filter(Boolean);const text=`SEX-CHAT NEW DEPOSIT\nOrder: ${d.order_no}\nUID: ${uid}\nAmount: ${d.amount} ${d.asset}\nNetwork: ${d.network}\nTxID: ${d.txid}\nIP: ${d.submit_ip}\nTime: ${d.submitted_at}\nStatus: PENDING`;for(const chat_id of targets){try{const url=`https://api.telegram.org/bot${token}/sendPhoto`;const form=new FormData();form.append('chat_id',chat_id);form.append('caption',text);const filename=d.screenshot_path.split('/').pop();form.append('photo',new Blob([fs.readFileSync(path.join(uploadDir,filename))],{type:'image/jpeg'}),filename);await fetch(url,{method:'POST',body:form})}catch(e){console.error('Telegram notification failed',e.message)}}}
 app.get('/api/deposits/mine',auth,async(req,res)=>{const q=await pool.query('SELECT order_no,amount,asset,network,txid,status,submitted_at,reviewed_at,rejection_reason FROM deposits WHERE member_id=$1 ORDER BY id DESC LIMIT 100',[req.member.memberId]);res.json({orders:q.rows})});
@@ -105,12 +111,14 @@ app.post('/api/admin/deposits/:id/review',admin,async(req,res)=>{const decision=
 app.post('/api/admin/wallet-adjustment',admin,async(req,res)=>{const uid=String(req.body.uid||''),amount=Number(req.body.amount),direction=req.body.direction,reason=String(req.body.reason||'').trim();if(!uid||!Number.isFinite(amount)||amount<=0||!['credit','debit'].includes(direction)||reason.length<5)return res.status(400).json({error:'UID, positive amount, direction and reason (5+ chars) required'});const c=await pool.connect();try{await c.query('BEGIN');const m=await c.query('SELECT id,uid FROM members WHERE uid=$1 OR lower(email)=lower($1) ORDER BY CASE WHEN uid=$1 THEN 0 ELSE 1 END LIMIT 1 FOR UPDATE',[uid]);if(!m.rowCount)throw new Error('Member not found. Enter the exact member UID or registered email.');const w=await c.query('SELECT balance FROM wallets WHERE member_id=$1 FOR UPDATE',[m.rows[0].id]);const before=Number(w.rows[0].balance),delta=direction==='credit'?amount:-amount,after=before+delta;if(after<0)throw new Error('Insufficient wallet balance');await c.query('UPDATE wallets SET balance=$1,updated_at=now() WHERE member_id=$2',[after,m.rows[0].id]);await c.query(`INSERT INTO ledger(member_id,type,amount,balance_before,balance_after,reason,actor,idempotency_key) VALUES($1,$2,$3,$4,$5,$6,$7,$8)`,[m.rows[0].id,direction==='credit'?'admin_credit':'admin_debit',delta,before,after,reason,req.adminActor,crypto.randomUUID()]);await c.query('INSERT INTO admin_audit(actor,action,target,details) VALUES($1,$2,$3,$4)',[req.adminActor,'wallet_'+direction,m.rows[0].uid,{amount,reason,before,after}]);await c.query('COMMIT');res.json({ok:true,balance:after})}catch(e){await c.query('ROLLBACK');res.status(400).json({error:e.message})}finally{c.release()}});
 app.get('/api/admin/wallet-ledger',admin,async(req,res)=>{const requestedPage=Number.parseInt(req.query.page,10)||1;const page=Math.max(1,requestedPage);const pageSize=20;const count=await pool.query('SELECT COUNT(*)::int AS total FROM ledger');const total=Number(count.rows[0]?.total||0);const totalPages=Math.max(1,Math.ceil(total/pageSize));const safePage=Math.min(page,totalPages);const offset=(safePage-1)*pageSize;const q=await pool.query(`SELECT l.*,m.uid FROM ledger l JOIN members m ON m.id=l.member_id ORDER BY l.id DESC LIMIT $1 OFFSET $2`,[pageSize,offset]);res.json({entries:q.rows,page:safePage,pageSize,total,totalPages})});
 // Compatibility API used by the Crypto Addresses admin page (including QR previews).
+// QR image bytes are stored in PostgreSQL so Railway redeploys cannot erase them.
 app.get('/api/admin/payment-addresses',admin,async(req,res)=>{
- const q=await pool.query('SELECT network,address,qr_path,enabled FROM payment_methods ORDER BY network');
+ const q=await pool.query('SELECT network,address,qr_path,qr_data,qr_mime,enabled FROM payment_methods ORDER BY network');
  const addresses={},qrCodes={},enabled={};
  for(const row of q.rows){
   addresses[row.network]=row.address||'';enabled[row.network]=!!row.enabled;
-  if(row.qr_path&&row.qr_path.startsWith('/uploads/')){
+  if(row.qr_data){const mime=row.qr_mime||'image/png';qrCodes[row.network]=`data:${mime};base64,${Buffer.from(row.qr_data).toString('base64')}`;}
+  else if(row.qr_path&&row.qr_path.startsWith('/uploads/')){
    const file=path.join(uploadDir,path.basename(row.qr_path));
    try{const data=fs.readFileSync(file);const ext=path.extname(file).toLowerCase();const mime=ext==='.jpg'||ext==='.jpeg'?'image/jpeg':ext==='.webp'?'image/webp':'image/png';qrCodes[row.network]=`data:${mime};base64,${data.toString('base64')}`;}catch{}
   }
@@ -121,31 +129,29 @@ app.post('/api/admin/payment-addresses',admin,async(req,res)=>{
  const addresses=req.body.addresses&&typeof req.body.addresses==='object'?req.body.addresses:{};
  const qrCodes=req.body.qrCodes&&typeof req.body.qrCodes==='object'?req.body.qrCodes:{};
  const enabled=req.body.enabled&&typeof req.body.enabled==='object'?req.body.enabled:{};
- const c=await pool.connect();const savedFiles=[];
+ const c=await pool.connect();
  try{
   await c.query('BEGIN');
   for(const network of Object.keys(NETS)){
    const address=String(addresses[network]??'').trim();
    if(address.length>200)throw new Error('Address is too long for '+network);
-   let qrPath=null;
+   let qrData=null,qrMime=null;
    const dataUrl=qrCodes[network];
    if(dataUrl){
     if(typeof dataUrl!=='string')throw new Error('Invalid QR image for '+network);
     const m=dataUrl.match(/^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/);
     if(!m)throw new Error('QR image must be PNG, JPG or WEBP for '+network);
-    const bytes=Buffer.from(m[2],'base64');
-    if(!bytes.length||bytes.length>1024*1024)throw new Error('QR image exceeds 1 MB for '+network);
-    const ext=m[1]==='jpeg'?'jpg':m[1];const filename='qr-'+network.toLowerCase()+'-'+crypto.randomUUID()+'.'+ext;
-    fs.writeFileSync(path.join(uploadDir,filename),bytes,{flag:'wx'});savedFiles.push(path.join(uploadDir,filename));qrPath='/uploads/'+filename;
+    qrData=Buffer.from(m[2],'base64');qrMime='image/'+m[1];
+    if(!qrData.length||qrData.length>1024*1024)throw new Error('QR image exceeds 1 MB for '+network);
    }
    const isEnabled=Object.prototype.hasOwnProperty.call(enabled,network)?!!enabled[network]:address.length>0;
    if(isEnabled&&!address)throw new Error('Enter a deposit address before enabling '+network);
-   if(qrPath)await c.query('UPDATE payment_methods SET address=$1,qr_path=$2,enabled=$3,updated_at=now() WHERE network=$4',[address,qrPath,isEnabled,network]);
+   if(qrData)await c.query('UPDATE payment_methods SET address=$1,qr_data=$2,qr_mime=$3,qr_path=NULL,enabled=$4,updated_at=now() WHERE network=$5',[address,qrData,qrMime,isEnabled,network]);
    else await c.query('UPDATE payment_methods SET address=$1,enabled=$2,updated_at=now() WHERE network=$3',[address,isEnabled,network]);
   }
   await c.query('INSERT INTO admin_audit(actor,action,target,details) VALUES($1,$2,$3,$4)',[req.adminActor,'payment_addresses_update','all_networks',{networks:Object.keys(NETS)}]);
-  await c.query('COMMIT');res.json({ok:true,message:'Addresses and QR configuration saved'});
- }catch(e){await c.query('ROLLBACK');for(const f of savedFiles){try{fs.unlinkSync(f)}catch{}}res.status(400).json({error:e.message});}
+  await c.query('COMMIT');res.json({ok:true,message:'Addresses and QR configuration saved permanently'});
+ }catch(e){await c.query('ROLLBACK');res.status(400).json({error:e.message});}
  finally{c.release();}
 });
 app.get('/api/admin/payment-methods',admin,async(req,res)=>{const q=await pool.query('SELECT * FROM payment_methods ORDER BY network');res.json({methods:q.rows})});
