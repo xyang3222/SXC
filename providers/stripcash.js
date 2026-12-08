@@ -12,12 +12,27 @@ function getPath(obj, path) {
   if (!path) return obj;
   return path.split('.').reduce((v, k) => v == null ? undefined : v[k], obj);
 }
+function findModels(payload, path) {
+  const explicit = getPath(payload, path);
+  if (Array.isArray(explicit)) return explicit;
+  if (Array.isArray(payload)) return payload;
+  for (const candidate of [payload?.models,payload?.data?.models,payload?.data?.items,payload?.items,payload?.results,payload?.data?.results,payload?.data]) if (Array.isArray(candidate)) return candidate;
+  return null;
+}
 function getFirst(obj, keys) {
   for (const key of keys) {
     const v = obj?.[key];
     if (v !== undefined && v !== null && v !== '') return v;
   }
   return null;
+}
+function safeProviderUrl(value) {
+  if (typeof value !== 'string' || !value.trim()) return null;
+  try {
+    const u = new URL(value.trim());
+    if (u.protocol !== 'https:' || !['stripchat.com','www.stripchat.com','stripcash.com','www.stripcash.com','api.stripcash.com'].includes(u.hostname)) return null;
+    return u.toString();
+  } catch { return null; }
 }
 // Fail closed for common explicit privacy flags. The exact Stripcash privacy
 // schema must be reviewed from the partner API response before production.
@@ -47,7 +62,8 @@ function normalizeModel(m) {
     viewers: getFirst(m, ['viewers','viewersCount','viewerCount']),
     thumbnail: getFirst(m, ['thumbnail','preview','snapshot','image']),
     isOnline: getFirst(m, ['isOnline','online','status']) ?? true,
-    profileUrl: getFirst(m, ['profileUrl','url']),
+    profileUrl: safeProviderUrl(getFirst(m, ['profileUrl','profile_url','url'])),
+    roomUrl: safeProviderUrl(getFirst(m, ['roomUrl','room_url','chatUrl','chat_url','profileUrl','profile_url','url'])),
     // Playback is intentionally not synthesized from undocumented stream data.
     playerMode: 'stripcash-authorized-player-required'
   };
@@ -55,44 +71,25 @@ function normalizeModel(m) {
   return out;
 }
 
-async function fetchStripcashModels() {
-  const url = process.env.STRIPCASH_MODELS_URL;
-  const token = process.env.STRIPCASH_BEARER_TOKEN;
-  if (!url || !token) {
-    const e = new Error('Missing STRIPCASH_MODELS_URL or STRIPCASH_BEARER_TOKEN');
-    e.status = 503;
-    throw e;
-  }
-  const response = await fetch(url, {
-    method: 'GET',
-    headers: {
-      'Authorization': `Bearer ${token}`,
-      'Accept': 'application/json'
-    },
-    signal: AbortSignal.timeout(20000)
-  });
+async function fetchStripcashModels(config = {}) {
+  const url = String(config.url || process.env.STRIPCASH_MODELS_URL || '').trim();
+  const token = config.token || process.env.STRIPCASH_BEARER_TOKEN || '';
+  if (!url) { const e = new Error('Missing authorized Stripchat / Stripcash API URL'); e.status = 503; throw e; }
+  let parsed;
+  try { parsed = new URL(url); } catch { throw new Error('Provider API URL is invalid.'); }
+  if (parsed.protocol !== 'https:' || !['stripchat.com','www.stripchat.com','stripcash.com','www.stripcash.com','api.stripcash.com'].includes(parsed.hostname)) throw new Error('Provider API must use an approved HTTPS Stripchat / Stripcash host.');
+  const headers = { 'Accept': 'application/json' };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const response = await fetch(parsed.toString(), { method: 'GET', headers, signal: AbortSignal.timeout(20000) });
   if (!response.ok) {
-    const body = (await response.text()).slice(0, 500);
-    const e = new Error(`Stripcash API returned HTTP ${response.status}: ${body}`);
-    e.status = 502;
-    throw e;
+    const body = (await response.text()).slice(0, 300);
+    const e = new Error(`Provider API returned HTTP ${response.status}: ${body}`); e.status = 502; throw e;
   }
   const payload = await response.json();
-  const path = process.env.STRIPCASH_MODELS_ARRAY_PATH || 'models';
-  let models = getPath(payload, path);
-  if (!Array.isArray(models) && Array.isArray(payload)) models = payload;
-  if (!Array.isArray(models)) {
-    const e = new Error(`Could not find a models array at "${path}". Check the actual partner API response and set STRIPCASH_MODELS_ARRAY_PATH.`);
-    e.status = 502;
-    throw e;
-  }
-  // Store provider response only on server. Apply documented privacy checks before public exposure.
-  const visible = models.filter(passesBasicPrivacyCheck).map(normalizeModel);
-  return {
-    count: visible.length,
-    models: visible,
-    fetchedAt: new Date().toISOString(),
-    provider: 'stripcash'
-  };
+  const path = config.arrayPath || process.env.STRIPCASH_MODELS_ARRAY_PATH || 'models';
+  const models = findModels(payload, path);
+  if (!models) throw new Error(`Could not find a models array at "${path}". Check the provider's actual JSON response.`);
+  const visible = models.filter(passesBasicPrivacyCheck).map(normalizeModel).filter(m => m.username || m.id);
+  return { provider:'stripcash', status:'connected', count:visible.length, rawCount:models.length, models:visible.slice(0,50), fetchedAt:new Date().toISOString() };
 }
 module.exports = { fetchStripcashModels };

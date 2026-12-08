@@ -56,8 +56,8 @@ function extractModels(payload) {
 }
 
 function isFemale(model) {
-  const gender = String(model?.gender || '').trim().toLowerCase();
-  return gender === 'female' || gender === 'f';
+  const gender = String(model?.gender ?? model?.sex ?? model?.model_gender ?? '').trim().toLowerCase();
+  return ['female','f','woman','w'].includes(gender);
 }
 
 function isPublicAvailable(model) {
@@ -162,7 +162,7 @@ async function fetchBongaCashModels({ url, limit = DEFAULT_LIMIT } = {}) {
   const normalized = publicFemaleModels.map(normalizeModel).filter(Boolean).slice(0, requestedLimit);
   const genderCounts = {};
   for (const model of models) {
-    const gender = String(model?.gender ?? model?.sex ?? '(missing)').trim().toLowerCase() || '(empty)';
+    const gender = String(model?.gender ?? model?.sex ?? model?.model_gender ?? '(missing)').trim().toLowerCase() || '(empty)';
     genderCounts[gender] = (genderCounts[gender] || 0) + 1;
   }
   const diagnostics = {
