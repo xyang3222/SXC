@@ -135,7 +135,7 @@ app.post('/api/auth/login',limiter,async(req,res)=>{try{
  }
  await pool.query('INSERT INTO wallets(member_id) VALUES($1) ON CONFLICT(member_id) DO NOTHING',[member.id]);
  await pool.query('UPDATE members SET last_login_at=now(),last_login_ip=$1,last_login_user_agent=$2 WHERE id=$3',[ip(req),String(req.get('user-agent')||'').slice(0,500),member.id]);
- const token=crypto.randomBytes(32).toString('base64url');await pool.query(`INSERT INTO auth_sessions(token_hash,member_id,expires_at) VALUES($1,$2,now()+interval '100 years')`,[sha(token)]);
+ const token=crypto.randomBytes(32).toString('base64url');await pool.query(`INSERT INTO auth_sessions(token_hash,member_id,expires_at) VALUES($1,$2,now()+interval '100 years')`,[sha(token),member.id]);
  setSessionCookie(req,res,token);res.json({ok:true,authenticated:true,member:{uid:member.uid,email:member.email,username:member.username}});
  }catch(e){console.error('Login failed:',e.message);res.status(503).json({error:'Login service temporarily unavailable'})}});
 app.post('/api/auth/logout',auth,async(req,res)=>{try{await pool.query('DELETE FROM auth_sessions WHERE token_hash=$1',[req.sessionHash]);clearSessionCookie(req,res);res.json({ok:true})}catch(e){res.status(500).json({error:'Could not log out'})}});
