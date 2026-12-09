@@ -34,7 +34,7 @@ function safeProviderUrl(value) {
   if (typeof value !== 'string' || !value.trim()) return null;
   try {
     const u = new URL(value.trim());
-    if (u.protocol !== 'https:' || !['stripchat.com','www.stripchat.com','stripcash.com','www.stripcash.com','api.stripcash.com'].includes(u.hostname)) return null;
+    if (u.protocol !== 'https:' || !['stripchat.com','www.stripchat.com','stripcash.com','www.stripcash.com','api.stripcash.com','creative.whitetrafsa.com'].includes(u.hostname)) return null;
     return u.toString();
   } catch { return null; }
 }
