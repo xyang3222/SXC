@@ -5,7 +5,7 @@ const ALLOWED_FIELDS = new Set([
   'id','username','nickname','displayName','country','countryCode','gender',
   'tags','viewers','viewersCount','thumbnail','thumbnailUrl','thumbnail_url','image_url','imageUrl','image_url_640x480','image_url_360x270','preview','previewUrl','preview_url','snapshot','snapshotUrl','snapshot_url','avatar','isOnline','embedUrl','embed_url','iframe_embed','iframeEmbed','playerUrl','player_url',
   'status','profileUrl','roomUrl','privacy','isPrivate','private','isHidden','hidden',
-  'isAvailable','stream','CDNConfig'
+  'isAvailable','stream','CDNConfig','privateChatAvailable','private_chat_available','canPrivateChat','can_private_chat','privateChatEnabled','private_chat_enabled','isPrivateChatAvailable','is_private_chat_available','privateChatUrl','private_chat_url','chatUrl','chat_url'
 ]);
 
 function getPath(obj, path) {
@@ -69,6 +69,8 @@ function normalizeModel(m) {
     isOnline: getFirst(m, ['isOnline','online','status']) ?? true,
     profileUrl: safeProviderUrl(getFirst(m, ['profileUrl','profile_url','url'])),
     roomUrl: safeProviderUrl(getFirst(m, ['roomUrl','room_url','chatUrl','chat_url','profileUrl','profile_url','url'])),
+    privateChatAvailable: getFirst(m, ['privateChatAvailable','private_chat_available','canPrivateChat','can_private_chat','privateChatEnabled','private_chat_enabled','isPrivateChatAvailable','is_private_chat_available']),
+    privateChatUrl: safeProviderUrl(getFirst(m, ['privateChatUrl','private_chat_url'])),
     // Playback is intentionally not synthesized from undocumented stream data.
     playerMode: getFirst(m, ['embedUrl','embed_url','iframe_embed','iframeEmbed','playerUrl','player_url']) ? 'authorized-embed-candidate' : 'authorized-player-required'
   };
