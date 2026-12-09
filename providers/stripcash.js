@@ -4,7 +4,8 @@
 const ALLOWED_FIELDS = new Set([
   'id','username','nickname','displayName','country','countryCode','gender',
   'tags','viewers','viewersCount','thumbnail','thumbnailUrl','thumbnail_url','image_url','imageUrl','image_url_640x480','image_url_360x270','preview','previewUrl','preview_url','snapshot','snapshotUrl','snapshot_url','avatar','isOnline','embedUrl','embed_url','iframe_embed','iframeEmbed','playerUrl','player_url',
-  'status','profileUrl','roomUrl','privacy','isPrivate','private','isHidden','hidden',
+  'status','profileUrl','profile_url','roomUrl','room_url','privacy','isPrivate','private','isHidden','hidden',
+  'age','display_age','city','about','description','bio','interests','workingHours','working_hours','photos','photo_urls','videos','video_urls','isVerified','verified','hd','isNew','is_new',
   'isAvailable','stream','CDNConfig','privateChatAvailable','private_chat_available','canPrivateChat','can_private_chat','privateChatEnabled','private_chat_enabled','isPrivateChatAvailable','is_private_chat_available','privateChatUrl','private_chat_url','chatUrl','chat_url'
 ]);
 
@@ -60,9 +61,20 @@ function normalizeModel(m) {
     provider: 'stripcash',
     id: getFirst(m, ['id','modelId','userId','username']),
     username: getFirst(m, ['username','nickname','displayName','name']),
+    displayName: getFirst(m, ['displayName','display_name','nickname','name','username']),
+    age: Number.isFinite(Number(getFirst(m, ['age','display_age']))) && Number(getFirst(m, ['age','display_age'])) >= 18 ? Number(getFirst(m, ['age','display_age'])) : null,
     country: getFirst(m, ['country','countryName','countryCode']),
+    city: getFirst(m, ['city','hometown']),
     gender: getFirst(m, ['gender']),
     tags: getFirst(m, ['tags','tagList']) || [],
+    interests: getFirst(m, ['interests','tags','tagList']) || [],
+    about: getFirst(m, ['about','description','bio']),
+    workingHours: getFirst(m, ['workingHours','working_hours','schedule']),
+    photos: (Array.isArray(getFirst(m, ['photos','photo_urls'])) ? getFirst(m, ['photos','photo_urls']) : []).map(safeImageUrl).filter(Boolean).slice(0,20),
+    videos: (Array.isArray(getFirst(m, ['videos','video_urls'])) ? getFirst(m, ['videos','video_urls']) : []).map(safeImageUrl).filter(Boolean).slice(0,10),
+    isVerified: getFirst(m, ['isVerified','verified']) === true,
+    hd: getFirst(m, ['hd','broadcastHD']) === true,
+    isNew: getFirst(m, ['isNew','is_new']) === true,
     viewers: getFirst(m, ['viewers','viewersCount','viewerCount']),
     thumbnail: safeImageUrl(getFirst(m, ['image_url_640x480','image_url_360x270','thumbnail','thumbnailUrl','thumbnail_url','preview','previewUrl','preview_url','snapshot','snapshotUrl','snapshot_url','image','imageUrl','image_url','avatar','avatarUrl','avatar_url'])),
     embedChatUrl: safeProviderUrl(getFirst(m, ['embedUrl','embed_url','iframe_embed','iframeEmbed','playerUrl','player_url'])),
@@ -84,7 +96,11 @@ async function fetchStripcashModels(config = {}) {
   if (!url) { const e = new Error('Missing authorized Stripchat / Stripcash API URL'); e.status = 503; throw e; }
   let parsed;
   try { parsed = new URL(url); } catch { throw new Error('Provider API URL is invalid.'); }
-  if (parsed.protocol !== 'https:' || !['stripchat.com','www.stripchat.com','stripcash.com','www.stripcash.com','api.stripcash.com'].includes(parsed.hostname)) throw new Error('Provider API must use an approved HTTPS Stripchat / Stripcash host.');
+  if (parsed.protocol !== 'https:' || !['stripchat.com','www.stripchat.com','stripcash.com','www.stripcash.com','api.stripcash.com','go.whitetrafsa.com'].includes(parsed.hostname)) throw new Error('Provider API must use an approved HTTPS Stripchat / Stripcash host.');
+  // The official Aggregators API identifies the API owner with the userId query parameter.
+  if (parsed.hostname === 'go.whitetrafsa.com' && config.userId && /\/api\/models(?:\/online)?$/.test(parsed.pathname)) {
+    parsed.searchParams.set('userId', String(config.userId));
+  }
   const headers = { 'Accept': 'application/json' };
   if (token) headers.Authorization = `Bearer ${token}`;
   const response = await fetch(parsed.toString(), { method: 'GET', headers, signal: AbortSignal.timeout(20000) });
