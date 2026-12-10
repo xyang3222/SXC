@@ -110,8 +110,8 @@ const paymentNetworks=[
  ['BNB-BEP20','BNB · BEP-20','BNB Smart Chain address'],['BTC','BTC · Bitcoin','Bitcoin address']];
 const paymentWalletTypes=['cashapp','metamask','trust_wallet','crypto'];
 const paymentWalletLabels={cashapp:'Cash App',metamask:'MetaMask',trust_wallet:'Trust Wallet',crypto:'Crypto'};
-const paymentWalletLogos={cashapp:'https://cdn.simpleicons.org/cashapp/00D632',metamask:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSGAzozscG1S6JPaZULdZaF3euXR3TLRwsyG8WCL-_YKYOtiQju_RZWEgds&s=10',trust_wallet:'https://cdn.simpleicons.org/trustwallet/3375BB',crypto:'https://play-lh.googleusercontent.com/Leg2Q8LxS9Awyryl_VnT6mc2-6XpeOWZlQJUfqMdCM6Iy6MY2YjgRpL8Z_siwR4OsabkHwxjra0gj5iN18Uk=s256-rw'};
-function updateAdminWalletLogo(){const wallet=document.getElementById('adminWalletType')?.value||'cashapp',img=document.getElementById('adminWalletLogo');if(img){img.src=paymentWalletLogos[wallet]||paymentWalletLogos.crypto;img.alt=(paymentWalletLabels[wallet]||'Wallet')+' logo'}}
+const paymentWalletLogos={cashapp:'https://cdn.simpleicons.org/cashapp/00D632',metamask:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSGAzozscG1S6JPaZULdZaF3euXR3TLRwsyG8WCL-_YKYOtiQju_RZWEgds&s=10',trust_wallet:'https://static.vecteezy.com/system/resources/previews/067/565/496/non_2x/trust-wallet-rounded-logo-design-free-png.png',crypto:'https://play-lh.googleusercontent.com/Leg2Q8LxS9Awyryl_VnT6mc2-6XpeOWZlQJUfqMdCM6Iy6MY2YjgRpL8Z_siwR4OsabkHwxjra0gj5iN18Uk=s256-rw'};
+function updateAdminWalletLogo(){const wallet=document.getElementById('adminWalletType')?.value||'cashapp',img=document.getElementById('adminWalletLogo');if(img){img.onerror=function(){this.onerror=null;const fallback={metamask:'https://cdn.simpleicons.org/metamask/E2761B',trust_wallet:'https://cdn.simpleicons.org/trustwallet/3375BB'};if(fallback[wallet])this.src=fallback[wallet]};img.src=paymentWalletLogos[wallet]||paymentWalletLogos.crypto;img.alt=(paymentWalletLabels[wallet]||'Wallet')+' logo'}}
 let paymentWalletConfigs={};
 function walletNetworkKey(wallet,key){return wallet+'__'+key}
 function renderPaymentRows(){
