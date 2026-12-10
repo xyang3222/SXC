@@ -21,6 +21,22 @@ CREATE TABLE IF NOT EXISTS member_login_challenges(token_hash TEXT PRIMARY KEY,m
 ALTER TABLE member_login_challenges ADD COLUMN IF NOT EXISTS attempts INTEGER NOT NULL DEFAULT 0;
 CREATE TABLE IF NOT EXISTS frontend_announcements(id BIGSERIAL PRIMARY KEY,title TEXT NOT NULL,message TEXT NOT NULL,images JSONB NOT NULL DEFAULT '[]',button_label TEXT,button_url TEXT,active BOOLEAN NOT NULL DEFAULT true,created_at TIMESTAMPTZ NOT NULL DEFAULT now());
 CREATE TABLE IF NOT EXISTS admin_sessions(token_hash TEXT PRIMARY KEY,actor TEXT NOT NULL,expires_at TIMESTAMPTZ NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT now());
+ ALTER TABLE admin_sessions ADD COLUMN IF NOT EXISTS staff_id BIGINT;
+ ALTER TABLE admin_sessions ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'superadmin';
+ ALTER TABLE admin_sessions ADD COLUMN IF NOT EXISTS permissions JSONB NOT NULL DEFAULT '{}';
+ CREATE TABLE IF NOT EXISTS admin_root_security(id INTEGER PRIMARY KEY DEFAULT 1 CHECK(id=1),totp_secret_enc TEXT,totp_pending_secret_enc TEXT,totp_enabled BOOLEAN NOT NULL DEFAULT false,updated_at TIMESTAMPTZ NOT NULL DEFAULT now());
+ ALTER TABLE admin_root_security ADD COLUMN IF NOT EXISTS totp_pending_secret_enc TEXT;
+ INSERT INTO admin_root_security(id) VALUES(1) ON CONFLICT(id) DO NOTHING;
+ CREATE TABLE IF NOT EXISTS admin_staff_accounts(
+   id BIGSERIAL PRIMARY KEY, username TEXT UNIQUE NOT NULL, display_name TEXT NOT NULL DEFAULT '',
+   password_hash TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN('deposit_staff','admin')),
+   team TEXT NOT NULL DEFAULT 'Default', permissions JSONB NOT NULL DEFAULT '{}',
+   active BOOLEAN NOT NULL DEFAULT true, totp_secret_enc TEXT, totp_pending_secret_enc TEXT, totp_enabled BOOLEAN NOT NULL DEFAULT false,
+   login_link TEXT NOT NULL DEFAULT '', created_by TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+ );
+ ALTER TABLE admin_staff_accounts ADD COLUMN IF NOT EXISTS totp_pending_secret_enc TEXT;
+ CREATE INDEX IF NOT EXISTS admin_staff_accounts_active_idx ON admin_staff_accounts(active,username);
 UPDATE auth_sessions SET expires_at=now()+interval '100 years';
 CREATE TABLE IF NOT EXISTS payment_methods(network TEXT PRIMARY KEY,asset TEXT NOT NULL,address TEXT NOT NULL DEFAULT '',qr_path TEXT,qr_data BYTEA,qr_mime TEXT,enabled BOOLEAN NOT NULL DEFAULT false,updated_at TIMESTAMPTZ NOT NULL DEFAULT now());
  CREATE TABLE IF NOT EXISTS wallet_payment_methods(wallet_type TEXT NOT NULL CHECK(wallet_type IN('cashapp','metamask','trust_wallet','crypto')),network TEXT NOT NULL,asset TEXT NOT NULL,network_label TEXT NOT NULL,address TEXT NOT NULL DEFAULT '',qr_data BYTEA,qr_mime TEXT,enabled BOOLEAN NOT NULL DEFAULT false,updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),PRIMARY KEY(wallet_type,network));
@@ -111,7 +127,46 @@ function verifyTotp(secret,code){const value=String(code||'').replace(/\s/g,'');
 function encryptTotpSecret(secret){const key=crypto.createHash('sha256').update(process.env.SESSION_ENCRYPTION_KEY||process.env.ADMIN_API_TOKEN||'sexchat-v149-local-key').digest();const iv=crypto.randomBytes(12),cipher=crypto.createCipheriv('aes-256-gcm',key,iv),data=Buffer.concat([cipher.update(secret,'utf8'),cipher.final()]);return [iv.toString('base64url'),cipher.getAuthTag().toString('base64url'),data.toString('base64url')].join('.')}
 function decryptTotpSecret(value){const [iv,tag,data]=String(value||'').split('.');const key=crypto.createHash('sha256').update(process.env.SESSION_ENCRYPTION_KEY||process.env.ADMIN_API_TOKEN||'sexchat-v149-local-key').digest();const decipher=crypto.createDecipheriv('aes-256-gcm',key,Buffer.from(iv,'base64url'));decipher.setAuthTag(Buffer.from(tag,'base64url'));return Buffer.concat([decipher.update(Buffer.from(data,'base64url')),decipher.final()]).toString('utf8')}
 async function auth(req,res,next){try{const token=sessionToken(req);if(!token)return res.status(401).json({error:'Please log in to continue'});const tokenHash=sha(token);const q=await pool.query('SELECT s.member_id,m.uid FROM auth_sessions s JOIN members m ON m.id=s.member_id WHERE s.token_hash=$1 AND s.expires_at>now() AND m.status=$2',[tokenHash,'active']);if(!q.rowCount)return res.status(401).json({error:'Session expired or account disabled. Please log in again.'});await pool.query("UPDATE members SET last_login_at=now(),last_login_ip=$1,last_login_user_agent=$2 WHERE id=$3 AND last_login_at IS NULL",[ip(req),String(req.get('user-agent')||'').slice(0,500),q.rows[0].member_id]);await pool.query("UPDATE auth_sessions SET expires_at=now()+interval '100 years' WHERE token_hash=$1",[tokenHash]);setSessionCookie(req,res,token);req.sessionHash=tokenHash;req.member={memberId:q.rows[0].member_id,uid:q.rows[0].uid};next()}catch(e){console.error('Member authentication failed:',e.message);res.status(503).json({error:'Authentication service unavailable'})}}
-async function admin(req,res,next){try{const cookie=cookieValue(req,'sc_admin_session');if(cookie){const h=sha(cookie),q=await pool.query('SELECT actor FROM admin_sessions WHERE token_hash=$1 AND expires_at>now()',[h]);if(q.rowCount){req.adminSessionHash=h;req.adminActor=q.rows[0].actor;return next()}}const supplied=req.get('x-admin-token')||'';const expected=process.env.ADMIN_API_TOKEN||'';if(!expected||!safeEqual(supplied,expected))return res.status(401).json({error:'Admin authentication failed'});req.adminActor=process.env.ADMIN_ACTOR||'admin';next()}catch(e){console.error('Admin authentication failed:',e.message);res.status(503).json({error:'Admin authentication service unavailable'})}}
+const ADMIN_PERMISSION_KEYS=['dashboard','users','moderation','providers','payments','finance','announcements','support','logs'];
+function adminPermissionFor(req){
+ const p=String(req.path||'').replace(/^\/api\/admin/,'');
+ if(p==='/session'||p==='/staff/me'||p.startsWith('/staff/'))return null;
+ if(p.startsWith('/deposits'))return 'finance';
+ if(p.startsWith('/dashboard-stats'))return 'dashboard';
+ if(p.startsWith('/members')||p.startsWith('/users'))return 'users';
+ if(p.startsWith('/member-action'))return 'moderation';
+ if(p.startsWith('/providers'))return 'providers';
+ if(p.startsWith('/payment-'))return 'payments';
+ if(p.startsWith('/wallet-')||p.startsWith('/deposits'))return 'finance';
+ if(p.startsWith('/announcements'))return 'announcements';
+ if(p.startsWith('/support-contact')||p.startsWith('/telegram-notifications'))return 'support';
+ if(p.startsWith('/activity')||p.startsWith('/audit')||p.startsWith('/notifications'))return 'logs';
+ return 'dashboard';
+}
+async function admin(req,res,next){
+ try{
+  const cookie=cookieValue(req,'sc_admin_session');
+  if(cookie){
+   const h=sha(cookie),q=await pool.query(`SELECT s.actor,s.staff_id,s.role,s.permissions,a.active
+     FROM admin_sessions s LEFT JOIN admin_staff_accounts a ON a.id=s.staff_id
+     WHERE s.token_hash=$1 AND s.expires_at>now()`,[h]);
+   if(q.rowCount){
+    const row=q.rows[0];
+    if(row.staff_id&&!row.active)return res.status(403).json({error:'This staff account is disabled.'});
+    req.adminSessionHash=h;req.adminActor=row.actor;req.adminRole=row.role||'superadmin';
+    req.adminPermissions=row.permissions||{};req.adminStaffId=row.staff_id||null;
+    const needed=adminPermissionFor(req);
+    if(req.adminRole!=='superadmin'&&needed&&req.adminPermissions[needed]!==true&&!(String(req.path).startsWith('/api/admin/notifications')))return res.status(403).json({error:'You do not have permission to access this section.'});
+    if(req.adminRole!=='superadmin'&&needed==='finance'&&!((req.method==='GET'&&req.path==='/api/admin/deposits')||(req.method==='POST'&&/^\/api\/admin\/deposits\/\d+\/review$/.test(req.path))))return res.status(403).json({error:'This account has Deposit Review access only within the finance section.'});
+    if(req.adminRole==='deposit_staff'&&!((req.method==='GET'&&req.path==='/api/admin/deposits')||(req.method==='POST'&&/^\/api\/admin\/deposits\/\d+\/review$/.test(req.path))||(req.path==='/api/admin/session')||(req.path==='/api/admin/staff/me')||(req.path==='/api/admin/notifications'||/^\/api\/admin\/notifications\//.test(req.path))||(/^\/api\/admin\/staff\/\d+\/2fa\/(setup|confirm)$/.test(req.path)&&String(req.path.split('/')[4])===String(req.adminStaffId))))return res.status(403).json({error:'Deposit Review access only.'});
+    return next();
+   }
+  }
+  const supplied=req.get('x-admin-token')||'',expected=process.env.ADMIN_API_TOKEN||'';
+  if(!expected||!safeEqual(supplied,expected))return res.status(401).json({error:'Admin authentication failed'});
+  req.adminActor=process.env.ADMIN_ACTOR||'admin';req.adminRole='superadmin';req.adminPermissions=Object.fromEntries(ADMIN_PERMISSION_KEYS.map(k=>[k,true]));next();
+ }catch(e){console.error('Admin authentication failed:',e.message);res.status(503).json({error:'Admin authentication service unavailable'})}
+}
 const limiter=rateLimit({windowMs:15*60*1000,limit:30,standardHeaders:true,legacyHeaders:false});
 app.use('/uploads',express.static(uploadDir,{dotfiles:'deny',index:false})); app.use(express.static(path.join(__dirname,'public')));
 
@@ -191,10 +246,90 @@ app.post('/api/deposits',auth,upload.single('screenshot'),async(req,res)=>{const
 async function notifyTelegram(d,member,paymentAddress){try{const cfgQ=await pool.query("SELECT value FROM app_settings WHERE key='telegram_notification_config'");const cfg=cfgQ.rows[0]?.value||{};let token=process.env.TELEGRAM_BOT_TOKEN||'';if(cfg.botTokenEnc){try{token=decryptTotpSecret(cfg.botTokenEnc)}catch(e){console.error('Stored Telegram bot token could not be decrypted:',e.message)}}if(!token)return;const targets=[cfg.groupChatId||process.env.TELEGRAM_GROUP_CHAT_ID,cfg.adminChatId||process.env.TELEGRAM_ADMIN_CHAT_ID].filter(Boolean);if(!targets.length)return;const time=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Yangon',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date(d.submitted_at));const nickname=member.display_name||member.username||member.uid||'—';const account=member.username||member.email||member.uid||'—';const text=`SEX-CHAT · NEW DEPOSIT ORDER\n📩 Platform nickname: ${nickname}\n👤 User account: ${account}\n⌛️ Order number: ${d.order_no}\n🪙 Amount: ${d.amount}\n💎 Currency: ${d.asset}\n💳 Payment address: ${paymentAddress||'Not available'}\n⛓️ Network: ${d.network}\n⚖️ TxID: ${d.txid||'—'}\n👛 Wallet nickname: ${d.wallet_nickname||'Crypto'}\n⏱️ Time: ${time}`;for(const chat_id of targets){try{const url=`https://api.telegram.org/bot${token}/sendPhoto`;const form=new FormData();form.append('chat_id',chat_id);form.append('caption',text.slice(0,1024));const filename=path.basename(d.screenshot_path);const full=path.join(uploadDir,filename);if(!fs.existsSync(full))throw new Error('Deposit screenshot file is missing');const ext=path.extname(filename).toLowerCase(),mime=ext==='.png'?'image/png':ext==='.webp'?'image/webp':'image/jpeg';form.append('photo',new Blob([fs.readFileSync(full)],{type:mime}),filename);const response=await fetch(url,{method:'POST',body:form});if(!response.ok){const body=await response.text();throw new Error('Telegram API returned '+response.status+': '+body.slice(0,250))}}catch(e){console.error('Telegram deposit notification failed:',e.message)}}}catch(e){console.error('Telegram notification preparation failed:',e.message)}}
 app.get('/api/deposits/mine',auth,async(req,res)=>{const q=await pool.query('SELECT order_no,amount,asset,network,wallet_type,wallet_nickname,txid,status,submit_ip,submitted_at,reviewed_at,COALESCE(frontend_remark,rejection_reason) AS rejection_reason,frontend_remark FROM deposits WHERE member_id=$1 ORDER BY id DESC LIMIT 100',[req.member.memberId]);res.json({orders:q.rows})});
 app.get('/api/wallet',auth,async(req,res)=>{const w=await pool.query('SELECT balance FROM wallets WHERE member_id=$1',[req.member.memberId]);const l=await pool.query('SELECT type,amount,balance_before,balance_after,reason,created_at FROM ledger WHERE member_id=$1 ORDER BY id DESC LIMIT 200',[req.member.memberId]);res.json({balance:w.rows[0]?.balance||'0',ledger:l.rows})});
-app.post('/api/admin/session',limiter,async(req,res)=>{try{const supplied=String(req.get('x-admin-token')||req.body?.token||''),expected=process.env.ADMIN_API_TOKEN||'';if(!expected||!safeEqual(supplied,expected))return res.status(401).json({error:'Admin API token is incorrect'});const token=crypto.randomBytes(48).toString('base64url'),actor=process.env.ADMIN_ACTOR||'admin';await pool.query("INSERT INTO admin_sessions(token_hash,actor,expires_at) VALUES($1,$2,now()+interval '100 years')",[sha(token),actor]);setAdminCookie(req,res,token);res.json({ok:true,authenticated:true,actor})}catch(e){console.error('Admin session creation failed:',e.message);res.status(503).json({error:'Could not create admin session'})}});
-app.get('/api/admin/session',admin,(req,res)=>res.json({ok:true,authenticated:true,actor:req.adminActor}));
+app.post('/api/admin/session',limiter,async(req,res)=>{try{const supplied=String(req.get('x-admin-token')||req.body?.token||''),expected=process.env.ADMIN_API_TOKEN||'';if(!expected||!safeEqual(supplied,expected))return res.status(401).json({error:'Admin API token is incorrect'});const root2fa=await pool.query('SELECT totp_secret_enc,totp_enabled FROM admin_root_security WHERE id=1');if(root2fa.rows[0]?.totp_enabled){let secret='';try{secret=decryptTotpSecret(root2fa.rows[0].totp_secret_enc)}catch{}if(!verifyTotp(secret,req.body?.code))return res.status(401).json({error:'Enter a valid primary administrator 2FA code.'})}const token=crypto.randomBytes(48).toString('base64url'),actor=process.env.ADMIN_ACTOR||'admin';await pool.query("INSERT INTO admin_sessions(token_hash,actor,expires_at,role,permissions) VALUES($1,$2,now()+interval '100 years','superadmin',$3)",[sha(token),actor,Object.fromEntries(ADMIN_PERMISSION_KEYS.map(k=>[k,true]))]);setAdminCookie(req,res,token);res.json({ok:true,authenticated:true,actor})}catch(e){console.error('Admin session creation failed:',e.message);res.status(503).json({error:'Could not create admin session'})}});
+app.get('/api/admin/session',admin,(req,res)=>res.json({ok:true,authenticated:true,actor:req.adminActor,role:req.adminRole||'superadmin',permissions:req.adminPermissions||Object.fromEntries(ADMIN_PERMISSION_KEYS.map(k=>[k,true]))}));
 app.delete('/api/admin/session',async(req,res)=>{try{const token=cookieValue(req,'sc_admin_session');if(token)await pool.query('DELETE FROM admin_sessions WHERE token_hash=$1',[sha(token)]);clearAdminCookie(req,res);res.json({ok:true})}catch(e){res.status(500).json({error:'Could not end admin session'})}});
-app.get('/api/admin/deposits',admin,async(req,res)=>{try{const status=['all','pending','approved','rejected'].includes(String(req.query.status||'pending'))?String(req.query.status||'pending'):'pending';const term=String(req.query.q||'').trim().slice(0,120),asset=String(req.query.asset||'').trim().slice(0,20).toUpperCase(),account=String(req.query.account||'').trim().slice(0,120);const q=await pool.query(`SELECT d.*,m.uid,m.email,m.username,COALESCE((SELECT SUM(l.amount) FROM ledger l WHERE l.deposit_id=d.id AND l.type='welcome_bonus'),0) AS bonus_amount,CASE WHEN EXISTS(SELECT 1 FROM ledger l WHERE l.deposit_id=d.id AND l.type='welcome_bonus') THEN 'Welcome Rewards' ELSE '—' END AS promotion_name FROM deposits d JOIN members m ON m.id=d.member_id WHERE ($1='all' OR d.status=$1) AND ($2='' OR d.order_no ILIKE '%'||$2||'%' OR m.uid ILIKE '%'||$2||'%') AND ($3='' OR UPPER(d.asset)=$3) AND ($4='' OR m.username ILIKE '%'||$4||'%' OR m.email ILIKE '%'||$4||'%') ORDER BY d.submitted_at DESC LIMIT 500`,[status,term,asset,account]);res.json({orders:q.rows})}catch(e){console.error('Admin deposit search failed:',e.message);res.status(503).json({error:'Could not search deposit orders'})}});
+ app.post('/api/admin/root/2fa/setup',admin,async(req,res)=>{if(req.adminRole!=='superadmin')return res.status(403).json({error:'Only the primary administrator can manage primary 2FA.'});const secret=totpSecret(),uri=`otpauth://totp/${encodeURIComponent('SEX-CHAT:Primary Administrator')}?secret=${secret}&issuer=SEX-CHAT&algorithm=SHA1&digits=6&period=30`,qr=await QRCode.toDataURL(uri);await pool.query('UPDATE admin_root_security SET totp_pending_secret_enc=$1,updated_at=now() WHERE id=1',[encryptTotpSecret(secret)]);res.json({secret,otpauthUrl:uri,qr})});
+ app.post('/api/admin/root/2fa/confirm',admin,async(req,res)=>{if(req.adminRole!=='superadmin')return res.status(403).json({error:'Only the primary administrator can manage primary 2FA.'});const q=await pool.query('SELECT totp_pending_secret_enc FROM admin_root_security WHERE id=1');let secret='';try{secret=decryptTotpSecret(q.rows[0]?.totp_pending_secret_enc)}catch{}if(!verifyTotp(secret,req.body?.code))return res.status(400).json({error:'Invalid verification code.'});await pool.query('UPDATE admin_root_security SET totp_secret_enc=totp_pending_secret_enc,totp_pending_secret_enc=NULL,totp_enabled=true,updated_at=now() WHERE id=1');res.json({ok:true,enabled:true})});
+ app.post('/api/admin/root/2fa/reset',admin,async(req,res)=>{if(req.adminRole!=='superadmin')return res.status(403).json({error:'Only the primary administrator can manage primary 2FA.'});await pool.query('UPDATE admin_root_security SET totp_secret_enc=NULL,totp_pending_secret_enc=NULL,totp_enabled=false,updated_at=now() WHERE id=1');res.json({ok:true,enabled:false})});
+ app.post('/api/admin/staff/login',limiter,async(req,res)=>{
+  try{
+   const username=String(req.body?.username||'').trim().toLowerCase(),password=String(req.body?.password||''),code=String(req.body?.code||'');
+   if(!username||!password)return res.status(400).json({error:'Enter your username and password.'});
+   const q=await pool.query('SELECT * FROM admin_staff_accounts WHERE lower(username)=lower($1) AND active=true',[username]);
+   if(!q.rowCount||!(await bcrypt.compare(password,q.rows[0].password_hash)))return res.status(401).json({error:'Invalid username or password.'});
+   const staff=q.rows[0];
+   if(staff.totp_enabled){let secret='';try{secret=decryptTotpSecret(staff.totp_secret_enc)}catch{}if(!verifyTotp(secret,code))return res.status(401).json({error:'Enter a valid 2FA verification code.'})}
+   const token=crypto.randomBytes(48).toString('base64url'),permissions=staff.role==='deposit_staff'?{finance:true}:{...(staff.permissions||{})};
+   await pool.query('INSERT INTO admin_sessions(token_hash,actor,expires_at,staff_id,role,permissions) VALUES($1,$2,now()+interval \'12 hours\',$3,$4,$5)',[sha(token),staff.username,staff.id,staff.role,permissions]);
+   setAdminCookie(req,res,token);res.json({ok:true,authenticated:true,actor:staff.username,role:staff.role,permissions,totpEnabled:!!staff.totp_enabled});
+  }catch(e){console.error('Staff login failed:',e.message);res.status(503).json({error:'Could not sign in.'})}
+ });
+ app.get('/api/admin/staff/me',admin,async(req,res)=>{res.json({actor:req.adminActor,role:req.adminRole,permissions:req.adminPermissions||{},staffId:req.adminStaffId||null})});
+ app.get('/api/admin/staff',admin,async(req,res)=>{
+  if(req.adminRole!=='superadmin')return res.status(403).json({error:'Only the primary administrator can manage accounts.'});
+  const q=await pool.query('SELECT id,username,display_name,role,team,permissions,active,totp_enabled,login_link,created_at FROM admin_staff_accounts ORDER BY id DESC');
+  res.json({accounts:q.rows});
+ });
+ app.post('/api/admin/staff',admin,async(req,res)=>{
+  if(req.adminRole!=='superadmin')return res.status(403).json({error:'Only the primary administrator can create accounts.'});
+  try{
+   const username=String(req.body?.username||'').trim().toLowerCase(),displayName=String(req.body?.displayName||username).trim().slice(0,80),password=String(req.body?.password||''),role=String(req.body?.role||'deposit_staff'),team=String(req.body?.team||'Default').trim().slice(0,80)||'Default';
+   if(!/^[a-z0-9][a-z0-9._-]{2,39}$/.test(username))return res.status(400).json({error:'Username must be 3–40 characters: letters, numbers, dot, underscore or hyphen.'});
+   if(password.length<12)return res.status(400).json({error:'Password must contain at least 12 characters.'});
+   if(!['deposit_staff','admin'].includes(role))return res.status(400).json({error:'Choose a valid account type.'});
+   const permissions={};for(const key of ADMIN_PERMISSION_KEYS)permissions[key]=role==='admin'&&req.body?.permissions?.[key]===true;
+   if(role==='deposit_staff')permissions.finance=true;
+   const hash=await bcrypt.hash(password,12);
+   const q=await pool.query('INSERT INTO admin_staff_accounts(username,display_name,password_hash,role,team,permissions,created_by,login_link) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id,username,display_name,role,team,permissions,active,totp_enabled,login_link,created_at',[username,displayName,hash,role,team,permissions,req.adminActor,String(req.body?.loginLink||'').trim().slice(0,300)]);
+   await pool.query('INSERT INTO admin_audit(actor,action,target,details) VALUES($1,$2,$3,$4)',[req.adminActor,'staff_account_created',username,{role,team,permissions}]);
+   res.status(201).json({ok:true,account:q.rows[0]});
+  }catch(e){if(e.code==='23505')return res.status(409).json({error:'That username already exists.'});res.status(400).json({error:'Could not create account.'})}
+ });
+ app.patch('/api/admin/staff/:id',admin,async(req,res)=>{
+  if(req.adminRole!=='superadmin')return res.status(403).json({error:'Only the primary administrator can manage accounts.'});
+  const id=Number(req.params.id);if(!Number.isInteger(id)||id<1)return res.status(400).json({error:'Invalid account.'});
+  try{
+   const fields=[],values=[];const add=(sql,v)=>{values.push(v);fields.push(sql.replace('?',`$${values.length}`))};
+   if(typeof req.body?.active==='boolean')add('active=?',req.body.active);
+   if(req.body?.team!==undefined)add('team=?',String(req.body.team).trim().slice(0,80)||'Default');
+   if(req.body?.loginLink!==undefined)add('login_link=?',String(req.body.loginLink).trim().slice(0,300));
+   if(req.body?.permissions&&typeof req.body.permissions==='object'){const perms={};for(const k of ADMIN_PERMISSION_KEYS)perms[k]=req.body.permissions[k]===true;add('permissions=?',JSON.stringify(perms))}
+   if(req.body?.password){const pw=String(req.body.password);if(pw.length<12)return res.status(400).json({error:'Password must contain at least 12 characters.'});add('password_hash=?',await bcrypt.hash(pw,12))}
+   if(req.body?.reset2fa===true){add('totp_secret_enc=?',null);add('totp_pending_secret_enc=?',null);add('totp_enabled=?',false)}
+   if(!fields.length)return res.status(400).json({error:'No supported changes supplied.'});
+   values.push(id);const q=await pool.query(`UPDATE admin_staff_accounts SET ${fields.join(',')},updated_at=now() WHERE id=$${values.length} RETURNING id,username,display_name,role,team,permissions,active,totp_enabled,login_link`,values);
+   if(!q.rowCount)return res.status(404).json({error:'Account not found.'});
+   await pool.query('DELETE FROM admin_sessions WHERE staff_id=$1',[id]);
+   await pool.query('INSERT INTO admin_audit(actor,action,target,details) VALUES($1,$2,$3,$4)',[req.adminActor,'staff_account_updated',q.rows[0].username,{changed:Object.keys(req.body||{})}]);
+   res.json({ok:true,account:q.rows[0]});
+  }catch(e){console.error('Staff update failed:',e.message);res.status(400).json({error:'Could not update account.'})}
+ });
+ app.delete('/api/admin/staff/:id',admin,async(req,res)=>{
+  if(req.adminRole!=='superadmin')return res.status(403).json({error:'Only the primary administrator can delete accounts.'});
+  const id=Number(req.params.id);if(!Number.isInteger(id)||id<1)return res.status(400).json({error:'Invalid account.'});
+  const c=await pool.connect();try{await c.query('BEGIN');const q=await c.query('DELETE FROM admin_staff_accounts WHERE id=$1 RETURNING username',[id]);if(!q.rowCount)throw new Error('Account not found.');await c.query('DELETE FROM admin_sessions WHERE staff_id=$1',[id]);await c.query('INSERT INTO admin_audit(actor,action,target,details) VALUES($1,$2,$3,$4)',[req.adminActor,'staff_account_deleted',q.rows[0].username,{}]);await c.query('COMMIT');res.json({ok:true})}catch(e){await c.query('ROLLBACK');res.status(400).json({error:e.message})}finally{c.release()}
+ });
+ app.post('/api/admin/staff/:id/2fa/setup',admin,async(req,res)=>{
+  if(req.adminRole!=='superadmin'&&String(req.adminStaffId)!==String(req.params.id))return res.status(403).json({error:'Not authorized.'});
+  const q=await pool.query('SELECT username FROM admin_staff_accounts WHERE id=$1 AND active=true',[req.params.id]);if(!q.rowCount)return res.status(404).json({error:'Account not found.'});
+  const secret=totpSecret(),uri=`otpauth://totp/${encodeURIComponent('SEX-CHAT:'+q.rows[0].username)}?secret=${secret}&issuer=SEX-CHAT&algorithm=SHA1&digits=6&period=30`,qr=await QRCode.toDataURL(uri);
+  await pool.query('UPDATE admin_staff_accounts SET totp_pending_secret_enc=$1,updated_at=now() WHERE id=$2',[encryptTotpSecret(secret),req.params.id]);
+  res.json({secret,otpauthUrl:uri,qr});
+ });
+ app.post('/api/admin/staff/:id/2fa/confirm',admin,async(req,res)=>{
+  if(req.adminRole!=='superadmin'&&String(req.adminStaffId)!==String(req.params.id))return res.status(403).json({error:'Not authorized.'});
+  const q=await pool.query('SELECT totp_pending_secret_enc FROM admin_staff_accounts WHERE id=$1',[req.params.id]);if(!q.rowCount||!q.rows[0].totp_pending_secret_enc)return res.status(404).json({error:'Start 2FA setup first.'});
+  let secret='';try{secret=decryptTotpSecret(q.rows[0].totp_pending_secret_enc)}catch{}
+  if(!verifyTotp(secret,req.body?.code))return res.status(400).json({error:'Invalid verification code.'});
+  await pool.query('UPDATE admin_staff_accounts SET totp_secret_enc=totp_pending_secret_enc,totp_pending_secret_enc=NULL,totp_enabled=true,updated_at=now() WHERE id=$1',[req.params.id]);res.json({ok:true,enabled:true});
+ });
+ app.post('/api/admin/staff/:id/2fa/reset',admin,async(req,res)=>{
+  if(req.adminRole!=='superadmin')return res.status(403).json({error:'Only the primary administrator can reset 2FA.'});
+  await pool.query('UPDATE admin_staff_accounts SET totp_secret_enc=NULL,totp_pending_secret_enc=NULL,totp_enabled=false,updated_at=now() WHERE id=$1',[req.params.id]);await pool.query('DELETE FROM admin_sessions WHERE staff_id=$1',[req.params.id]);res.json({ok:true});
+ });
+
+app.get('/api/admin/deposits',admin,async(req,res)=>{try{const status=['all','pending','approved','rejected'].includes(String(req.query.status||'pending'))?String(req.query.status||'pending'):'pending';const term=String(req.query.q||'').trim().slice(0,120),asset=String(req.query.asset||'').trim().slice(0,20).toUpperCase(),account=String(req.query.account||'').trim().slice(0,120),wallet=String(req.query.wallet||'').trim().slice(0,30),date=String(req.query.date||'').trim().slice(0,10);const q=await pool.query(`SELECT d.*,m.uid,m.email,m.username,COALESCE((SELECT SUM(l.amount) FROM ledger l WHERE l.deposit_id=d.id AND l.type='welcome_bonus'),0) AS bonus_amount,CASE WHEN EXISTS(SELECT 1 FROM ledger l WHERE l.deposit_id=d.id AND l.type='welcome_bonus') THEN 'Welcome Rewards' ELSE '—' END AS promotion_name FROM deposits d JOIN members m ON m.id=d.member_id WHERE ($1='all' OR d.status=$1) AND ($2='' OR d.order_no ILIKE '%'||$2||'%' OR m.uid ILIKE '%'||$2||'%') AND ($3='' OR UPPER(d.asset)=$3) AND ($4='' OR m.username ILIKE '%'||$4||'%' OR m.email ILIKE '%'||$4||'%') AND ($5='' OR d.wallet_type=$5) AND ($6='' OR ($6='today' AND (d.submitted_at AT TIME ZONE 'Asia/Yangon')::date=(now() AT TIME ZONE 'Asia/Yangon')::date) OR ($6='yesterday' AND (d.submitted_at AT TIME ZONE 'Asia/Yangon')::date=((now() AT TIME ZONE 'Asia/Yangon')::date-1)) OR ($6='day_before' AND (d.submitted_at AT TIME ZONE 'Asia/Yangon')::date=((now() AT TIME ZONE 'Asia/Yangon')::date-2))) ORDER BY d.submitted_at DESC LIMIT 500`,[status,term,asset,account,wallet,date]);res.json({orders:q.rows})}catch(e){console.error('Admin deposit search failed:',e.message);res.status(503).json({error:'Could not search deposit orders'})}});
 app.post('/api/admin/deposits/:id/review',admin,async(req,res)=>{const decision=req.body.decision,frontendRemark=String(req.body.frontendRemark??req.body.reason??'').trim().slice(0,500),backendRemark=String(req.body.backendRemark||'').trim().slice(0,1000);if(!['approve','reject'].includes(decision)||decision==='reject'&&!frontendRemark)return res.status(400).json({error:'Choose approve or reject; a member-visible rejection remark is required'});const c=await pool.connect();try{await c.query('BEGIN');const q=await c.query('SELECT * FROM deposits WHERE id=$1 FOR UPDATE',[req.params.id]);if(!q.rowCount)throw new Error('Order not found');const d=q.rows[0];if(d.status!=='pending')throw new Error('Order has already been reviewed');if(decision==='approve'){const member=await c.query('SELECT referred_by_member_id,referral_qualified_at,welcome_bonus_awarded_at,vip_level,gold_member_since FROM members WHERE id=$1 FOR UPDATE',[d.member_id]);if(!member.rowCount)throw new Error('Member not found');const w=await c.query('SELECT balance FROM wallets WHERE member_id=$1 FOR UPDATE',[d.member_id]);const before=Number(w.rows[0].balance),amount=Number(d.amount),after=before+amount;await c.query('UPDATE wallets SET balance=$1,updated_at=now() WHERE member_id=$2',[after,d.member_id]);await c.query(`INSERT INTO ledger(member_id,deposit_id,type,amount,balance_before,balance_after,reason,actor,idempotency_key) VALUES($1,$2,'deposit',$3,$4,$5,$6,$7,$8)`,[d.member_id,d.id,amount,before,after,'Manually approved deposit '+d.order_no,req.adminActor,'deposit:'+d.id]);await c.query(`UPDATE deposits SET status='approved',reviewed_by=$1,reviewed_at=now(),frontend_remark=NULLIF($2,''),backend_remark=NULLIF($3,'') WHERE id=$4`,[req.adminActor,frontendRemark,backendRemark,d.id]);await addMemberNotification(c,d.member_id,'deposit_approved','Deposit approved','Your deposit '+d.order_no+' has been approved. '+amount.toFixed(2)+' USD was added to your wallet.',{orderNo:d.order_no,amount,asset:d.asset,balance:after});
  // One-time new-member bonus: only the first approved deposit of at least $100 can trigger it.
  const firstApproved=await c.query("SELECT COUNT(*)::int AS n FROM deposits WHERE member_id=$1 AND status='approved'",[d.member_id]);if(Number(firstApproved.rows[0].n)===1&&amount>=100&&!member.rows[0].welcome_bonus_awarded_at){const bonus=20;const bonusBefore=after,bonusAfter=bonusBefore+bonus;await c.query('UPDATE wallets SET balance=$1,updated_at=now() WHERE member_id=$2',[bonusAfter,d.member_id]);await c.query("INSERT INTO ledger(member_id,deposit_id,type,amount,balance_before,balance_after,reason,actor,idempotency_key) VALUES($1,$2,'welcome_bonus',$3,$4,$5,$6,'system',$7)",[d.member_id,d.id,bonus,bonusBefore,bonusAfter,'One-time $20 new-member welcome bonus','welcome-bonus:'+d.member_id]);await c.query('UPDATE members SET welcome_bonus_awarded_at=now(),welcome_bonus_eligible=false WHERE id=$1',[d.member_id]);await addMemberNotification(c,d.member_id,'welcome_bonus','New-member bonus credited','Your one-time $20.00 welcome bonus has been added to your wallet.',{amount:bonus,balance:bonusAfter,orderNo:d.order_no});}
@@ -303,9 +438,9 @@ app.get('/api/model-telegram-contact/:provider/:username',auth,async(req,res)=>{
    FROM admin_audit a LEFT JOIN members m ON m.uid=COALESCE(a.details->>'uid',a.target)
  ) ops WHERE ($1='' OR COALESCE(ops.username,'') ILIKE '%'||$1||'%' OR COALESCE(ops.uid,'') ILIKE '%'||$1||'%') ORDER BY created_at DESC,id DESC LIMIT $2 OFFSET $3`,[operationsUsername,pageSize,(operationsPage-1)*pageSize])
  ]);const device=ua=>{const s=String(ua||'');let browser=/Edg\//.test(s)?'Edge':/OPR\//.test(s)?'Opera':/Chrome\//.test(s)?'Chrome':/Firefox\//.test(s)?'Firefox':/Safari\//.test(s)?'Safari':'Unknown browser';let os=/Android/i.test(s)?'Android':/(iPhone|iPad|iPod)/i.test(s)?'iOS':/Windows/i.test(s)?'Windows':/Mac OS/i.test(s)?'macOS':/Linux/i.test(s)?'Linux':'Unknown OS';let form=/Mobile|Android|iPhone/i.test(s)?'Phone':/iPad|Tablet/i.test(s)?'Tablet':'Desktop';return `${form} · ${browser} · ${os}`};const et=Number(eventsCount.rows[0]?.total||0),ot=Number(operationsCount.rows[0]?.total||0);res.json({events:events.rows.map(e=>({...e,device:device(e.user_agent)})),activeRooms:active.rows.map(x=>({...x,device:device(x.user_agent)})),operations:operations.rows,eventsPage,eventsPageSize:pageSize,eventsTotal:et,eventsTotalPages:Math.max(1,Math.ceil(et/pageSize)),operationsPage,operationsPageSize:pageSize,operationsTotal:ot,operationsTotalPages:Math.max(1,Math.ceil(ot/pageSize))})}catch(e){console.error('Admin activity query failed:',e.message);res.status(503).json({error:'Could not load activity logs'})}});
- app.get('/api/admin/notifications',admin,async(req,res)=>{try{const q=await pool.query('SELECT id,type,title,message,details,created_at,read_at FROM admin_notifications ORDER BY id DESC LIMIT 50');res.json({notifications:q.rows,unread:q.rows.filter(x=>!x.read_at).length})}catch(e){res.status(503).json({error:'Could not load notifications'})}});
- app.post('/api/admin/notifications/:id/read',admin,async(req,res)=>{await pool.query('UPDATE admin_notifications SET read_at=COALESCE(read_at,now()) WHERE id=$1',[req.params.id]);res.json({ok:true})});
- app.post('/api/admin/notifications/read-all',admin,async(req,res)=>{await pool.query('UPDATE admin_notifications SET read_at=COALESCE(read_at,now()) WHERE read_at IS NULL');res.json({ok:true})});
+ app.get('/api/admin/notifications',admin,async(req,res)=>{try{const financeOnly=req.adminRole!=='superadmin';const q=await pool.query(financeOnly?"SELECT id,type,title,message,details,created_at,read_at FROM admin_notifications WHERE type='deposit' ORDER BY id DESC LIMIT 50":'SELECT id,type,title,message,details,created_at,read_at FROM admin_notifications ORDER BY id DESC LIMIT 50');res.json({notifications:q.rows,unread:q.rows.filter(x=>!x.read_at).length})}catch(e){res.status(503).json({error:'Could not load notifications'})}});
+ app.post('/api/admin/notifications/:id/read',admin,async(req,res)=>{const financeOnly=req.adminRole!=='superadmin';await pool.query(financeOnly?"UPDATE admin_notifications SET read_at=COALESCE(read_at,now()) WHERE id=$1 AND type='deposit'":'UPDATE admin_notifications SET read_at=COALESCE(read_at,now()) WHERE id=$1',[req.params.id]);res.json({ok:true})});
+ app.post('/api/admin/notifications/read-all',admin,async(req,res)=>{const financeOnly=req.adminRole!=='superadmin';await pool.query(financeOnly?"UPDATE admin_notifications SET read_at=COALESCE(read_at,now()) WHERE read_at IS NULL AND type='deposit'":'UPDATE admin_notifications SET read_at=COALESCE(read_at,now()) WHERE read_at IS NULL');res.json({ok:true})});
 app.get('/api/announcements',async(req,res)=>{try{const q=await pool.query("SELECT id,title,message,images,button_label,button_url,created_at FROM frontend_announcements WHERE active=true ORDER BY id DESC LIMIT 20");res.set('Cache-Control','no-store');res.json({announcements:q.rows})}catch(e){res.status(503).json({error:'Could not load announcements'})}});
 app.post('/api/admin/announcements',admin,async(req,res)=>{try{const title=String(req.body?.title||'').trim(),message=String(req.body?.message||'').trim(),buttonLabel=String(req.body?.buttonLabel||'').trim(),buttonUrl=String(req.body?.buttonUrl||'').trim(),images=Array.isArray(req.body?.images)?req.body.images:[];if(!title||title.length>120||!message||message.length>3000)return res.status(400).json({error:'Enter a title (max 120) and message (max 3000).'});if(images.length>6||images.some(x=>typeof x!=='string'||!/^data:image\/(png|jpeg|webp);base64,/.test(x)||x.length>2100000))return res.status(400).json({error:'Upload up to 6 PNG, JPG or WEBP images; each must be 1.5 MB or smaller.'});if(buttonUrl){let u;try{u=new URL(buttonUrl)}catch{return res.status(400).json({error:'Button link must be a valid HTTPS URL.'})}if(u.protocol!=='https:')return res.status(400).json({error:'Button link must use HTTPS.'})}const q=await pool.query('INSERT INTO frontend_announcements(title,message,images,button_label,button_url) VALUES($1,$2,$3::jsonb,$4,$5) RETURNING id,title,message,images,button_label,button_url,created_at',[title,message,JSON.stringify(images),buttonLabel||null,buttonUrl||null]);io.emit('announcement:new',q.rows[0]);res.json({ok:true,id:q.rows[0].id,deliveredTo:'connected visitors',pushedRealtime:true})}catch(e){console.error('Announcement push failed:',e.message);res.status(503).json({error:'Could not publish announcement'})}});
 app.get('/api/admin/announcements',admin,async(req,res)=>{try{const q=await pool.query('SELECT id,title,message,images,button_label,button_url,active,created_at FROM frontend_announcements ORDER BY id DESC LIMIT 50');res.json({announcements:q.rows})}catch(e){res.status(503).json({error:'Could not load announcements'})}});
@@ -323,8 +458,8 @@ function currentChaturbateEmbedTemplate(){const raw=chaturbateSavedEmbedTemplate
 // a bare src URL. Chaturbate's affiliate embed may use its cbxyz.com tracking host.
 function normalizeCbEmbedTemplate(value){
   let raw=String(value||'').trim(); if(!raw)return '';
-  const src=raw.match(/<iframe\b[^>]*\bsrc\s*=\s*[\"']([^\"']+)[\"']/i); if(src)raw=src[1];
-  raw=raw.replace(/&amp;/gi,'&').replaceAll('\\/','/');
+  const src=raw.match(/<iframe\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/i); if(src)raw=src[1];
+  raw=raw.replace(/&amp;/gi,'&').replaceAll('\/','/');
   let u=new URL(raw);
   const allowed=(u.protocol==='https:'&&((u.hostname==='chaturbate.com'&&(u.pathname.startsWith('/affiliates/in/')||u.pathname.startsWith('/embed/')||u.pathname.startsWith('/in/')))||(u.hostname==='cbxyz.com'&&u.pathname.startsWith('/in/'))));
   if(!allowed)throw new Error('Use the HTTPS Embed Cam URL generated by Chaturbate Promo Tools (chaturbate.com or cbxyz.com).');
@@ -335,8 +470,8 @@ function normalizeCbEmbedTemplate(value){
 function safeCbEmbedTemplate(value){try{const raw=normalizeCbEmbedTemplate(value);if(!raw)return true;if(!raw.includes('{username}'))return false;const u=new URL(raw.replaceAll('{username}','sexchat_test_room'));return u.protocol==='https:'&&((u.hostname==='chaturbate.com'&&(u.pathname.startsWith('/affiliates/in/')||u.pathname.startsWith('/embed/')||u.pathname.startsWith('/in/')))||(u.hostname==='cbxyz.com'&&u.pathname.startsWith('/in/')));}catch{return false;}}
 function extractCbIframeSrc(value){
   const raw=String(value||'').trim(); if(!raw)return '';
-  const match=raw.match(/<iframe\b[^>]*\bsrc\s*=\s*[\"']([^\"']+)[\"']/i);
-  return (match?match[1]:raw).replace(/&amp;/gi,'&').replaceAll('\\/','/').replace(/^\/\//,'https://').trim();
+  const match=raw.match(/<iframe\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/i);
+  return (match?match[1]:raw).replace(/&amp;/gi,'&').replaceAll('\/','/').replace(/^\/\//,'https://').trim();
 }
 function safeCbEmbedCandidate(value){try{const src=extractCbIframeSrc(value);const u=new URL(src);return u.protocol==='https:'&&((u.hostname==='chaturbate.com'&&(u.pathname.startsWith('/affiliates/in/')||u.pathname.startsWith('/embed/')||u.pathname.startsWith('/in/')))||(u.hostname==='cbxyz.com'&&u.pathname.startsWith('/in/')));}catch{return false;}}
 function buildCbRoomEmbed(model,username){
