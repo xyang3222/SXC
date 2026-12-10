@@ -131,6 +131,40 @@ async function ensureAdminSession(){const check=await fetch('/api/admin/session'
 async function adminLogout(){try{await fetch('/api/admin/session',{method:'DELETE',credentials:'same-origin'});adminSessionInfo=null;document.getElementById('adminAuthStatus').textContent='Session ended.';alert('You have been logged out.')}catch(e){alert('Could not log out.')}}
 async function adminFetch(url,opt={}){if(!await ensureAdminSession())throw Error('Administrator authorization is required');const r=await fetch(url,{...opt,credentials:'same-origin',headers:{...(opt.headers||{})}});let d={};try{d=await r.json()}catch(e){}if(r.status===401){document.getElementById('adminAuthStatus').textContent='Session expired. Please sign in again.';throw Error(d.error||'Session expired')}if(!r.ok)throw Error(d.error||('HTTP '+r.status));return {response:r,data:d}}
 async function loadDashboardStats(silent=false){try{const {data:d}=await adminFetch('/api/admin/dashboard-stats');document.getElementById('usercount').textContent=d.registeredUsers??0;document.getElementById('onlineVisitorCount').textContent=d.onlineVisitors??0;document.getElementById('providerCount').textContent=d.providerConnections??0;document.getElementById('providerTotal').textContent=d.providerTotal??3;document.getElementById('pendingDepositCount').textContent=d.pendingDeposits??0}catch(e){if(!silent)document.getElementById('usercount').textContent='—'}}
+
+/* V17.2.1 navigation repair: restore the missing global section switcher. */
+function show(id, link){
+ const section=document.getElementById(String(id||''));
+ if(!section||!section.classList.contains('section'))return false;
+ const role=adminSessionInfo?.role||'superadmin';
+ const perms=adminSessionInfo?.permissions||{};
+ const permissionKey=section.id==='staff'?'accounts':section.id;
+ if(role!=='superadmin'&&perms[permissionKey]!==true){
+  showAdminNotice('Your account does not have permission to open this section.','Access restricted');
+  return false;
+ }
+ document.querySelectorAll('.section').forEach(el=>el.classList.remove('active'));
+ section.style.display='';
+ section.classList.add('active');
+ document.querySelectorAll('.side nav a').forEach(el=>el.classList.remove('active'));
+ const nav=link||[...document.querySelectorAll('.side nav a')].find(el=>(el.getAttribute('onclick')||'').includes("show('"+id+"'"));
+ if(nav)nav.classList.add('active');
+ const heading=document.getElementById('heading');
+ if(heading&&nav)heading.textContent=nav.textContent.trim();
+ try{
+  if(id==='dashboard')loadDashboardStats(true);
+  else if(id==='users')loadUsers();
+  else if(id==='providers'){loadChaturbateConfig();loadStripcashConfig();loadBongaCashConfig();}
+  else if(id==='announcements')loadFrontendAnnouncements();
+  else if(id==='payments')loadPaymentAddresses();
+  else if(id==='finance'){financeLoadDeposits(true);if(role==='superadmin')financeLoadLedger(true);}
+  else if(id==='support'){loadSupportContact();loadTelegramNotificationConfig();}
+  else if(id==='logs'&&role==='superadmin')loadPersistentActivity();
+  else if(id==='staff'&&role==='superadmin')loadStaffAccounts();
+ }catch(error){console.error('Admin section navigation failed:',error);}
+ return true;
+}
+
 function showAdminNotice(message,title='SEX-CHAT Admin'){document.getElementById('adminNoticeTitle').textContent=title;document.getElementById('adminNoticeMessage').textContent=String(message||'');document.getElementById('adminNoticeModal').classList.add('show')}function closeAdminNotice(){document.getElementById('adminNoticeModal').classList.remove('show')}window.alert=(message)=>showAdminNotice(message);
 let adminConfirmAction=null;function showAdminConfirm(title,message,acceptLabel,action,needReason=false){document.getElementById('adminConfirmTitle').textContent=title;document.getElementById('adminConfirmMessage').textContent=message;const extra=document.getElementById('adminConfirmExtra');extra.replaceChildren();if(needReason==='deposit'){[['Frontend remark (visible to member)','adminConfirmFrontendRemark','Enter the reason the member should see'],['Backend remark (admins only)','adminConfirmBackendRemark','Internal note for administrators (optional)']].forEach(([caption,id,placeholder])=>{const label=document.createElement('label');label.textContent=caption;const area=document.createElement('textarea');area.className='field';area.id=id;area.placeholder=placeholder;extra.append(label,area)})}else if(needReason){const label=document.createElement('label');label.textContent='Reason for rejection';const area=document.createElement('textarea');area.className='field';area.id='adminConfirmReason';area.placeholder='Enter the reason';extra.append(label,area)}const btn=document.getElementById('adminConfirmAccept');btn.textContent=acceptLabel||'Confirm';adminConfirmAction=action;btn.onclick=async()=>{let reason='';if(needReason==='deposit'){const frontendRemark=document.getElementById('adminConfirmFrontendRemark').value.trim(),backendRemark=document.getElementById('adminConfirmBackendRemark').value.trim();if(!frontendRemark){document.getElementById('adminConfirmFrontendRemark').focus();return}reason={frontendRemark,backendRemark}}else if(needReason){reason=document.getElementById('adminConfirmReason').value.trim();if(!reason){document.getElementById('adminConfirmReason').focus();return}}const run=adminConfirmAction;adminConfirmAction=null;document.getElementById('adminConfirmModal').classList.remove('show');if(run)await run(reason)};document.getElementById('adminConfirmModal').classList.add('show')}function closeAdminConfirm(){document.getElementById('adminConfirmModal').classList.remove('show');adminConfirmAction=null}
 async function loadUsers(){let q=document.getElementById('searchuser').value;try{const {data:d}=await adminFetch('/api/admin/users?q='+encodeURIComponent(q));document.getElementById('usersbody').innerHTML=(d.users||[]).map(u=>{const login=u.lastLogin&&u.lastLogin!=='Not recorded'?formatAdminUsTime(u.lastLogin):'Not recorded';return `<tr><td>${esc(u.uid)}</td><td>${esc(u.email||u.username||'')}</td><td>${esc(u.registeredAt||'')}</td><td>${esc(u.registrationIp||'Not recorded')}</td><td>${esc(u.method||'')}</td><td>${esc(u.status||'')}</td><td>${esc(login)}</td><td>${esc(u.lastLoginIp||'—')}<br>${esc(u.lastLoginDevice||'—')}</td></tr>`}).join('');document.getElementById('usercount').textContent=(d.users||[]).length}catch(e){alert(e.message)}}
