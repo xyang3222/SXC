@@ -25,13 +25,13 @@ button:disabled{opacity:.65;cursor:wait}
 <main class="login-card">
  <div class="brand"><span>SEX-</span>CHAT <small style="font-size:12px;letter-spacing:1px">STAFF</small></div>
  <p class="subtitle">Staff workspace sign in. Use the employee username and password provided by your administrator. Enter a 2FA code when enabled.</p>
- <form id="staffLoginForm">
+ <form id="staffLoginForm" autocomplete="off">
   <label for="username">Employee username</label>
-  <input id="username" name="username" autocomplete="username" required maxlength="64" placeholder="Enter your username">
+  <input id="username" name="employee_login_id" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')" required maxlength="64" placeholder="Enter your username">
   <label for="password">Password</label>
-  <input id="password" name="password" type="password" autocomplete="current-password" required placeholder="Enter your password">
+  <input id="password" name="employee_login_secret" type="password" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly')" required placeholder="Enter your password">
   <label for="code">Two-factor authentication code</label>
-  <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="Enter 6-digit code (if enabled)">
+  <input id="code" name="code" inputmode="numeric" autocomplete="off" maxlength="6" pattern="[0-9]{6}" placeholder="Enter 6-digit code (if enabled)">
   <button id="submit" type="submit">Staff Login</button>
   <div class="error" id="error" role="alert" aria-live="polite"></div>
  </form>
@@ -43,12 +43,17 @@ document.getElementById('staffLoginForm').addEventListener('submit',async event=
  const button=document.getElementById('submit'),error=document.getElementById('error');
  button.disabled=true;button.textContent='Signing in…';error.textContent='';
  try{
-  const response=await fetch('/api/admin/staff/login',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:document.getElementById('username').value.trim(),password:document.getElementById('password').value,code:document.getElementById('code').value.trim()})});
+  const response=await fetch('/api/admin/staff/login',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({accountId:Number(new URLSearchParams(location.search).get('account'))||0,username:document.getElementById('username').value.trim(),password:document.getElementById('password').value,code:document.getElementById('code').value.trim()})});
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(data.error||'Staff login failed.');
-  window.location.replace('/admin.html');
+  window.location.replace(data.role==='deposit_staff'?'/staff.html':'/admin.html?staff=1');
  }catch(e){error.textContent=e.message;button.disabled=false;button.textContent='Staff Login'}
 });
+document.addEventListener('keydown',event=>{
+ if(event.key==='Escape'){event.preventDefault();document.activeElement?.blur();document.getElementById('error').textContent='';}
+});
+document.getElementById('username').setAttribute('autocomplete','off');
+document.getElementById('password').setAttribute('autocomplete','new-password');
 </script>
 </body>
 </html>
