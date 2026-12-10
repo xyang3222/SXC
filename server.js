@@ -179,13 +179,19 @@ async function admin(req,res,next){
    return res.status(401).json({error:'Administrator login required. Sign in with your superadmin or staff username and password.'});
  }catch(e){console.error('Admin authentication failed:',e.message);res.status(503).json({error:'Admin authentication service unavailable'})}
 }
-function buildStaffLoginUrl(req,staffId){
+function staffNameSlug(value,id){
+ const original=String(value||'').trim();
+ const slug=original.normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,48);
+ return slug||original.replace(/\s+/g,'-').slice(0,48)||('staff-'+String(id||'account'));
+}
+function buildStaffLoginUrl(req,staffId,staffName=''){
  const railwayDomain=String(process.env.RAILWAY_PUBLIC_DOMAIN||'').trim();
  const railwayStatic=String(process.env.RAILWAY_STATIC_URL||'').trim();
  let base=railwayDomain||railwayStatic;
  if(base&&!/^https?:\/\//i.test(base))base='https://'+base;
- try{if(base)return new URL('/staff-login.html'+(staffId?'?account='+encodeURIComponent(staffId):''),base).toString()}catch(e){}
- return String(req.protocol||'https')+'://'+String(req.get('host')||'')+'/staff-login.html'+(staffId?'?account='+encodeURIComponent(staffId):'');
+ const suffix=staffId?'?account='+encodeURIComponent(staffId)+'&name='+encodeURIComponent(staffNameSlug(staffName,staffId)):'';
+ try{if(base)return new URL('/staff-login.html'+suffix,base).toString()}catch(e){}
+ return String(req.protocol||'https')+'://'+String(req.get('host')||'')+'/staff-login.html'+suffix;
 }
 const limiter=rateLimit({windowMs:15*60*1000,limit:30,standardHeaders:true,legacyHeaders:false});
 app.use('/uploads',express.static(uploadDir,{dotfiles:'deny',index:false})); app.use(express.static(path.join(__dirname,'public')));
@@ -292,7 +298,7 @@ app.post('/api/admin/login',limiter,async(req,res)=>{
  }catch(e){console.error('Super administrator login failed:',e.message);res.status(503).json({error:'Could not sign in as super administrator.'})}
 });
 
-app.get('/api/admin/session',admin,(req,res)=>res.json({ok:true,authenticated:true,actor:req.adminActor,role:req.adminRole||'superadmin',permissions:req.adminPermissions||Object.fromEntries(ADMIN_PERMISSION_KEYS.map(k=>[k,true]))}));
+app.get('/api/admin/session',admin,(req,res)=>res.json({ok:true,authenticated:true,actor:req.adminActor,role:req.adminRole||'superadmin',staffId:req.adminStaffId||null,permissions:req.adminPermissions||Object.fromEntries(ADMIN_PERMISSION_KEYS.map(k=>[k,true]))}));
 app.delete('/api/admin/session',async(req,res)=>{try{const staffContext=req.get('x-sexchat-staff-context')==='1',cookieName=staffContext?'sc_staff_session':'sc_admin_session',token=cookieValue(req,cookieName);if(token)await pool.query('DELETE FROM admin_sessions WHERE token_hash=$1',[sha(token)]);if(staffContext)clearStaffCookie(req,res);else clearAdminCookie(req,res);res.json({ok:true})}catch(e){res.status(500).json({error:'Could not end admin session'})}});
  app.post('/api/admin/root/2fa/setup',admin,async(req,res)=>{if(req.adminRole!=='superadmin')return res.status(403).json({error:'Only the primary administrator can manage primary 2FA.'});const secret=totpSecret(),uri=`otpauth://totp/${encodeURIComponent('SEX-CHAT:Primary Administrator')}?secret=${secret}&issuer=SEX-CHAT&algorithm=SHA1&digits=6&period=30`,qr=await QRCode.toDataURL(uri);await pool.query('UPDATE admin_root_security SET totp_pending_secret_enc=$1,updated_at=now() WHERE id=1',[encryptTotpSecret(secret)]);res.json({secret,otpauthUrl:uri,qr})});
  app.post('/api/admin/root/2fa/confirm',admin,async(req,res)=>{if(req.adminRole!=='superadmin')return res.status(403).json({error:'Only the primary administrator can manage primary 2FA.'});const q=await pool.query('SELECT totp_pending_secret_enc FROM admin_root_security WHERE id=1');let secret='';try{secret=decryptTotpSecret(q.rows[0]?.totp_pending_secret_enc)}catch{}if(!verifyTotp(secret,req.body?.code))return res.status(400).json({error:'Invalid verification code.'});await pool.query('UPDATE admin_root_security SET totp_secret_enc=totp_pending_secret_enc,totp_pending_secret_enc=NULL,totp_enabled=true,updated_at=now() WHERE id=1');res.json({ok:true,enabled:true})});
@@ -308,14 +314,14 @@ app.delete('/api/admin/session',async(req,res)=>{try{const staffContext=req.get(
    if(staff.totp_enabled){let secret='';try{secret=decryptTotpSecret(staff.totp_secret_enc)}catch{}if(!verifyTotp(secret,code))return res.status(401).json({error:'Enter a valid 2FA verification code.'})}
    const token=crypto.randomBytes(48).toString('base64url'),permissions=staff.role==='deposit_staff'?{finance:true}:{...(staff.permissions||{})};
    await pool.query('INSERT INTO admin_sessions(token_hash,actor,expires_at,staff_id,role,permissions) VALUES($1,$2,now()+interval \'12 hours\',$3,$4,$5)',[sha(token),staff.username,staff.id,staff.role,permissions]);
-   setStaffCookie(req,res,token);res.json({ok:true,authenticated:true,actor:staff.username,role:staff.role,permissions,totpEnabled:!!staff.totp_enabled});
+   setStaffCookie(req,res,token);res.json({ok:true,authenticated:true,actor:staff.username,role:staff.role,staffId:staff.id,staffNameSlug:staffNameSlug(staff.display_name||staff.username,staff.id),permissions,totpEnabled:!!staff.totp_enabled});
   }catch(e){console.error('Staff login failed:',e.message);res.status(503).json({error:'Could not sign in.'})}
  });
  app.get('/api/admin/staff/me',admin,async(req,res)=>{res.json({actor:req.adminActor,role:req.adminRole,permissions:req.adminPermissions||{},staffId:req.adminStaffId||null})});
  app.get('/api/admin/staff',admin,async(req,res)=>{
   if(req.adminRole!=='superadmin')return res.status(403).json({error:'Only the primary administrator can manage accounts.'});
   const q=await pool.query('SELECT id,username,display_name,role,team,permissions,active,totp_enabled,login_link,created_at FROM admin_staff_accounts ORDER BY id DESC');
-  res.json({accounts:q.rows.map(account=>({...account,login_link:buildStaffLoginUrl(req,account.id)}))});
+  res.json({accounts:q.rows.map(account=>({...account,login_link:buildStaffLoginUrl(req,account.id,account.display_name||account.username)}))});
  });
  app.post('/api/admin/staff',admin,async(req,res)=>{
   if(req.adminRole!=='superadmin')return res.status(403).json({error:'Only the primary administrator can create accounts.'});
@@ -330,7 +336,7 @@ app.delete('/api/admin/session',async(req,res)=>{try{const staffContext=req.get(
    if(role==='deposit_staff')permissions.finance=true;
    const hash=await bcrypt.hash(password,12);
     const q=await pool.query('INSERT INTO admin_staff_accounts(username,display_name,password_hash,role,team,permissions,created_by,login_link) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id,username,display_name,role,team,permissions,active,totp_enabled,login_link,created_at',[username,displayName,hash,role,team,permissions,req.adminActor,'']);
-   const generatedLoginLink=buildStaffLoginUrl(req,q.rows[0].id);
+   const generatedLoginLink=buildStaffLoginUrl(req,q.rows[0].id,displayName);
    await pool.query('UPDATE admin_staff_accounts SET login_link=$1 WHERE id=$2',[generatedLoginLink,q.rows[0].id]);
    await pool.query('INSERT INTO admin_audit(actor,action,target,details) VALUES($1,$2,$3,$4)',[req.adminActor,'staff_account_created',username,{role,team,permissions}]);
    res.status(201).json({ok:true,account:{...q.rows[0],login_link:generatedLoginLink}});

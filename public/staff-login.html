@@ -46,7 +46,7 @@ document.getElementById('staffLoginForm').addEventListener('submit',async event=
   const response=await fetch('/api/admin/staff/login',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({accountId:Number(new URLSearchParams(location.search).get('account'))||0,username:document.getElementById('username').value.trim(),password:document.getElementById('password').value,code:document.getElementById('code').value.trim()})});
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(data.error||'Staff login failed.');
-  window.location.replace(data.role==='deposit_staff'?'/staff.html':'/admin.html?staff=1');
+  const account=Number(data.staffId)||Number(new URLSearchParams(location.search).get('account'))||0;const name=data.staffNameSlug||new URLSearchParams(location.search).get('name')||('staff-'+account);const returnQuery='?account='+encodeURIComponent(account)+'&name='+encodeURIComponent(name);window.location.replace(data.role==='deposit_staff'?('/staff.html'+returnQuery):('/admin.html?staff=1&account='+encodeURIComponent(account)+'&name='+encodeURIComponent(name)));
  }catch(e){error.textContent=e.message;button.disabled=false;button.textContent='Staff Login'}
 });
 document.addEventListener('keydown',event=>{
