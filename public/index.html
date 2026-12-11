@@ -1290,6 +1290,113 @@ html,body,button,a,[role="button"],input,select,textarea{touch-action:manipulati
   }
 }
 
+
+
+/* V18.9: restore the original-style registration artwork and remove the
+   unused top gap above the login artwork. Only mobile auth presentation. */
+@media (max-width:700px){
+  /* Registration / first-time welcome: full-width layout with a larger
+     right-aligned cutout, rather than a small centered figure. */
+  #modal .dialog.welcome-dialog:not(.welcome-variant-2) .welcome-layout{
+    display:flex!important;
+    flex-direction:column!important;
+    gap:0!important;
+    margin:0!important;
+    padding:0!important;
+    min-height:0!important;
+    height:auto!important;
+  }
+  #modal .dialog.welcome-dialog:not(.welcome-variant-2) .welcome-photo{
+    position:relative!important;
+    order:0!important;
+    inset:auto!important;
+    display:flex!important;
+    align-items:flex-end!important;
+    justify-content:flex-end!important;
+    width:100%!important;
+    height:clamp(230px,31vh,300px)!important;
+    min-height:0!important;
+    max-height:300px!important;
+    margin:0!important;
+    padding:0 12px 0 0!important;
+    overflow:hidden!important;
+    background:linear-gradient(110deg,#210d32 0%,#321044 100%)!important;
+    box-sizing:border-box!important;
+  }
+  #modal .dialog.welcome-dialog:not(.welcome-variant-2) .welcome-photo img{
+    position:relative!important;
+    inset:auto!important;
+    display:block!important;
+    width:auto!important;
+    height:100%!important;
+    max-width:78%!important;
+    max-height:100%!important;
+    object-fit:contain!important;
+    object-position:right bottom!important;
+    transform:none!important;
+    margin:0!important;
+  }
+  #modal .dialog.welcome-dialog:not(.welcome-variant-2) .welcome-copy{
+    order:1!important;
+    width:100%!important;
+    min-height:0!important;
+    height:auto!important;
+    margin:0!important;
+    padding:20px 20px 24px!important;
+    box-sizing:border-box!important;
+    background:linear-gradient(180deg,#210d2d 0%,#190b25 100%)!important;
+  }
+
+  /* Returning-user / magenta-room artwork: start immediately below the
+     gold frame top; fill the image slot so no blank band remains above it. */
+  #modal .dialog.welcome-dialog.welcome-variant-2 .welcome-layout{
+    display:flex!important;
+    flex-direction:column!important;
+    gap:0!important;
+    margin:0!important;
+    padding:0!important;
+    min-height:0!important;
+    height:auto!important;
+  }
+  #modal .dialog.welcome-dialog.welcome-variant-2 .welcome-photo{
+    position:relative!important;
+    order:0!important;
+    inset:auto!important;
+    display:block!important;
+    width:100%!important;
+    height:clamp(155px,21vh,215px)!important;
+    min-height:0!important;
+    max-height:215px!important;
+    margin:0!important;
+    padding:0!important;
+    overflow:hidden!important;
+    background:#210d32!important;
+    box-sizing:border-box!important;
+  }
+  #modal .dialog.welcome-dialog.welcome-variant-2 .welcome-photo img{
+    position:absolute!important;
+    inset:0!important;
+    display:block!important;
+    width:100%!important;
+    height:100%!important;
+    max-width:none!important;
+    max-height:none!important;
+    object-fit:cover!important;
+    object-position:center 38%!important;
+    transform:none!important;
+    margin:0!important;
+  }
+  #modal .dialog.welcome-dialog.welcome-variant-2 .welcome-copy{
+    order:1!important;
+    width:100%!important;
+    min-height:0!important;
+    height:auto!important;
+    margin:0!important;
+    padding:20px 20px 24px!important;
+    box-sizing:border-box!important;
+  }
+}
+
 </style>
 </head><body>
 <header class="top"><div class="brand-lockup"><img class="brand-mark" src="/assets/female-mark.png" alt=""><div class="brand-copy"><div class="brand"><b>SEX</b>-CHAT</div><div class="brand-tagline">LIVE CHAT · PRIVATE CONNECTIONS</div></div></div><div class="topright"><button class="iconbtn" title="Toggle light/dark" onclick="toggleTheme()">◐</button><select id="siteLanguage" class="site-language" aria-label="Translate page" title="Translate page" onchange="setSiteLanguage(this.value)"><option value="en">English</option><option value="fr">Français</option><option value="th">ไทย</option><option value="vi">Tiếng Việt</option><option value="pt-BR">Português (Brasil)</option></select><button class="btn alt" onclick="showPage('promotions')">Promotions</button><button class="btn alt" onclick="showPage('app')">SEX-CHAT APP</button><button class="btn alt" onclick="showPage('wallet')">Wallet <span id="topbal">$0.00</span></button><button class="btn alt" id="loginBtn" onclick="openAuth()">Log in</button><button class="btn" id="registerBtn" onclick="openAuth(true)">Register</button><button class="btn alt profile-top-btn" id="accountBtn" style="display:none" onclick="openMemberProfile()"><img id="topAvatar" class="profile-top-avatar" src="/assets/avatar-1.webp" alt=""><span id="topAccountName">My account</span></button><button class="btn alt" id="vipBtn" style="display:none" onclick="openVipPage()">VIP: —</button><div class="member-inbox" id="memberInbox"><button class="member-inbox-btn" type="button" onclick="toggleMemberInbox()" aria-label="Notifications">✉<span class="member-inbox-count" id="memberInboxCount" style="display:none">0</span></button><div class="member-inbox-panel"><div class="member-inbox-head"><strong>Notifications</strong><button type="button" onclick="markMemberNotificationsRead()">Mark all read</button></div><div id="memberInboxList"><div class="member-notice">No notifications yet.</div></div></div></div><button class="header-icon-action" type="button" title="Followed creators" aria-label="Followed creators" onclick="openFavorites()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg></button><button class="header-icon-action" type="button" title="My Gift Cards" aria-label="My Gift Cards" onclick="openGiftCards()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M12 7v14M3 11h18M12 7H8.5a2.5 2.5 0 1 1 2.5-2.5V7Zm0 0h3.5A2.5 2.5 0 1 0 13 4.5V7Z"/></svg></button><button class="settings-gear" id="settingsBtn" type="button" aria-label="Settings" title="Settings" onclick="openSecurityCenter()" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.7 2.94-.09-.02a1.7 1.7 0 0 0-1.73.5l-.06.06h-3.4l-.06-.09a1.7 1.7 0 0 0-1.62-.78 1.7 1.7 0 0 0-1.1.53l-.06.07-3.4-1.96.02-.09a1.7 1.7 0 0 0-.5-1.73l-.06-.06v-3.4l.09-.06a1.7 1.7 0 0 0 .78-1.62 1.7 1.7 0 0 0-.53-1.1l-.07-.06 1.96-3.4.09.02a1.7 1.7 0 0 0 1.73-.5l.06-.06h3.4l.06.09a1.7 1.7 0 0 0 1.62.78 1.7 1.7 0 0 0 1.1-.53l.06-.07 3.4 1.96-.02.09a1.7 1.7 0 0 0 .5 1.73l.06.06v3.4l-.09.06A1.7 1.7 0 0 0 19.4 15Z"/></svg></button><button class="btn alt" id="logoutBtn" style="display:none" onclick="memberLogout()">Log out</button></div></header>
