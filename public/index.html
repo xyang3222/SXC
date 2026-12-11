@@ -1137,6 +1137,159 @@ html,body,button,a,[role="button"],input,select,textarea{touch-action:manipulati
   }
 }
 
+
+
+/* V18.8 MOBILE AUTH REBUILD
+   One frame only. The model artwork is a separate, contained hero image;
+   form content flows below it and scrolls inside the phone-sized dialog. */
+@media (max-width:700px){
+  #modal{
+    position:fixed!important;
+    inset:0!important;
+    width:100%!important;
+    height:100%!important;
+    box-sizing:border-box!important;
+    padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom))!important;
+    display:none;
+    align-items:center!important;
+    justify-content:center!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+  }
+  #modal.show{display:flex!important}
+  #modal .dialog.welcome-dialog,
+  #modal .dialog.welcome-dialog.welcome-variant-2{
+    position:relative!important;
+    inset:auto!important;
+    left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;
+    transform:none!important;
+    float:none!important;
+    flex:none!important;
+    display:block!important;
+    margin:auto!important;
+    width:100%!important;
+    max-width:560px!important;
+    min-width:0!important;
+    min-height:0!important;
+    height:auto!important;
+    max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;
+    box-sizing:border-box!important;
+    padding:0!important;
+    border:2px solid #ffbd4d!important;
+    border-radius:18px!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+    overscroll-behavior:contain!important;
+    background:#210d2d!important;
+    background-image:none!important;
+    box-shadow:0 0 28px #ff9b3555,0 16px 40px #000b!important;
+  }
+  #modal .dialog.welcome-dialog.welcome-variant-2::before,
+  #modal .dialog.welcome-dialog.welcome-variant-2::after,
+  #modal .dialog.welcome-dialog::before,
+  #modal .dialog.welcome-dialog::after{
+    content:none!important;
+    display:none!important;
+  }
+  #modal .dialog.welcome-dialog .welcome-close{
+    position:absolute!important;
+    float:none!important;
+    top:8px!important;
+    right:8px!important;
+    margin:0!important;
+    z-index:20!important;
+  }
+  #modal .dialog.welcome-dialog .welcome-layout,
+  #modal .dialog.welcome-dialog.welcome-variant-2 .welcome-layout{
+    display:flex!important;
+    flex-direction:column!important;
+    position:relative!important;
+    width:100%!important;
+    min-width:0!important;
+    min-height:0!important;
+    height:auto!important;
+    overflow:visible!important;
+    box-sizing:border-box!important;
+    background:none!important;
+  }
+  #modal .dialog.welcome-dialog .welcome-layout::before,
+  #modal .dialog.welcome-dialog.welcome-variant-2 .welcome-layout::before{
+    content:none!important;
+    display:none!important;
+  }
+  #modal .dialog.welcome-dialog .welcome-photo,
+  #modal .dialog.welcome-dialog.welcome-variant-2 .welcome-photo{
+    display:block!important;
+    position:relative!important;
+    order:0!important;
+    inset:auto!important;
+    width:100%!important;
+    height:clamp(145px,22vh,205px)!important;
+    min-height:0!important;
+    max-height:205px!important;
+    margin:0!important;
+    padding:0!important;
+    overflow:hidden!important;
+    box-sizing:border-box!important;
+    background:linear-gradient(135deg,#321044,#160b24)!important;
+  }
+  #modal .dialog.welcome-dialog .welcome-photo img,
+  #modal .dialog.welcome-dialog.welcome-variant-2 .welcome-photo img{
+    display:block!important;
+    position:relative!important;
+    inset:auto!important;
+    width:100%!important;
+    height:100%!important;
+    max-width:100%!important;
+    max-height:100%!important;
+    object-fit:contain!important;
+    object-position:center center!important;
+    transform:none!important;
+    margin:0 auto!important;
+  }
+  #modal .dialog.welcome-dialog .welcome-copy,
+  #modal .dialog.welcome-dialog.welcome-variant-2 .welcome-copy{
+    order:1!important;
+    position:relative!important;
+    z-index:2!important;
+    display:flex!important;
+    flex-direction:column!important;
+    width:100%!important;
+    min-width:0!important;
+    min-height:0!important;
+    height:auto!important;
+    box-sizing:border-box!important;
+    padding:22px 20px 24px!important;
+    background:linear-gradient(180deg,#210d2d 0%,#190b25 100%)!important;
+  }
+  #modal .dialog.welcome-dialog .welcome-copy h2,
+  #modal .dialog.welcome-dialog.welcome-variant-2 .welcome-copy h2{
+    max-width:100%!important;
+    overflow-wrap:anywhere!important;
+    margin-top:10px!important;
+  }
+  #modal .dialog.welcome-dialog .welcome-copy p,
+  #modal .dialog.welcome-dialog .welcome-copy small{
+    max-width:100%!important;
+    overflow-wrap:anywhere!important;
+  }
+  #modal .dialog.welcome-dialog .auth-login-options{
+    display:grid!important;
+    width:100%!important;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+    gap:10px!important;
+  }
+  #modal .dialog.welcome-dialog .auth-login-option,
+  #modal .dialog.welcome-dialog .welcome-copy .field,
+  #modal .dialog.welcome-dialog .welcome-copy .welcome-primary,
+  #modal .dialog.welcome-dialog .welcome-copy button{
+    width:100%!important;
+    max-width:100%!important;
+    min-width:0!important;
+    box-sizing:border-box!important;
+  }
+}
+
 </style>
 </head><body>
 <header class="top"><div class="brand-lockup"><img class="brand-mark" src="/assets/female-mark.png" alt=""><div class="brand-copy"><div class="brand"><b>SEX</b>-CHAT</div><div class="brand-tagline">LIVE CHAT · PRIVATE CONNECTIONS</div></div></div><div class="topright"><button class="iconbtn" title="Toggle light/dark" onclick="toggleTheme()">◐</button><select id="siteLanguage" class="site-language" aria-label="Translate page" title="Translate page" onchange="setSiteLanguage(this.value)"><option value="en">English</option><option value="fr">Français</option><option value="th">ไทย</option><option value="vi">Tiếng Việt</option><option value="pt-BR">Português (Brasil)</option></select><button class="btn alt" onclick="showPage('promotions')">Promotions</button><button class="btn alt" onclick="showPage('app')">SEX-CHAT APP</button><button class="btn alt" onclick="showPage('wallet')">Wallet <span id="topbal">$0.00</span></button><button class="btn alt" id="loginBtn" onclick="openAuth()">Log in</button><button class="btn" id="registerBtn" onclick="openAuth(true)">Register</button><button class="btn alt profile-top-btn" id="accountBtn" style="display:none" onclick="openMemberProfile()"><img id="topAvatar" class="profile-top-avatar" src="/assets/avatar-1.webp" alt=""><span id="topAccountName">My account</span></button><button class="btn alt" id="vipBtn" style="display:none" onclick="openVipPage()">VIP: —</button><div class="member-inbox" id="memberInbox"><button class="member-inbox-btn" type="button" onclick="toggleMemberInbox()" aria-label="Notifications">✉<span class="member-inbox-count" id="memberInboxCount" style="display:none">0</span></button><div class="member-inbox-panel"><div class="member-inbox-head"><strong>Notifications</strong><button type="button" onclick="markMemberNotificationsRead()">Mark all read</button></div><div id="memberInboxList"><div class="member-notice">No notifications yet.</div></div></div></div><button class="header-icon-action" type="button" title="Followed creators" aria-label="Followed creators" onclick="openFavorites()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg></button><button class="header-icon-action" type="button" title="My Gift Cards" aria-label="My Gift Cards" onclick="openGiftCards()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M12 7v14M3 11h18M12 7H8.5a2.5 2.5 0 1 1 2.5-2.5V7Zm0 0h3.5A2.5 2.5 0 1 0 13 4.5V7Z"/></svg></button><button class="settings-gear" id="settingsBtn" type="button" aria-label="Settings" title="Settings" onclick="openSecurityCenter()" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.7 2.94-.09-.02a1.7 1.7 0 0 0-1.73.5l-.06.06h-3.4l-.06-.09a1.7 1.7 0 0 0-1.62-.78 1.7 1.7 0 0 0-1.1.53l-.06.07-3.4-1.96.02-.09a1.7 1.7 0 0 0-.5-1.73l-.06-.06v-3.4l.09-.06a1.7 1.7 0 0 0 .78-1.62 1.7 1.7 0 0 0-.53-1.1l-.07-.06 1.96-3.4.09.02a1.7 1.7 0 0 0 1.73-.5l.06-.06h3.4l.06.09a1.7 1.7 0 0 0 1.62.78 1.7 1.7 0 0 0 1.1-.53l.06-.07 3.4 1.96-.02.09a1.7 1.7 0 0 0 .5 1.73l.06.06v3.4l-.09.06A1.7 1.7 0 0 0 19.4 15Z"/></svg></button><button class="btn alt" id="logoutBtn" style="display:none" onclick="memberLogout()">Log out</button></div></header>
