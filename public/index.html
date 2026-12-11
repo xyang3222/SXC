@@ -1002,6 +1002,141 @@ html,body,button,a,[role="button"],input,select,textarea{touch-action:manipulati
  #modal #authPhoneQrScanner canvas{max-width:100%}
  #modal #authQrLoginPanelContent .notice{line-height:1.5}
 }
+
+
+/* V18.6 targeted mobile auth frame correction: use one continuous gold frame only. */
+@media(max-width:700px){
+ #modal .dialog.welcome-dialog.welcome-variant-2{
+  box-sizing:border-box!important;
+  border:2px solid #ffbd4d!important;
+  border-radius:20px!important;
+  overflow-y:auto!important;
+  overflow-x:hidden!important;
+  max-height:92dvh!important;
+ }
+ #modal .dialog.welcome-dialog.welcome-variant-2::after{content:none!important;display:none!important}
+ #modal .dialog.welcome-dialog.welcome-variant-2 .welcome-layout,
+ #modal .dialog.welcome-dialog.welcome-variant-2 .welcome-copy{border:0!important;outline:0!important;box-shadow:none!important}
+}
+</style>
+<style>
+
+/* V18.7: mobile auth modal alignment, single gold frame, and fitted background image.
+   Desktop auth layout is intentionally unchanged. */
+@media (max-width:700px){
+  #modal{
+    box-sizing:border-box!important;
+    width:100vw!important;
+    max-width:100vw!important;
+    padding:12px!important;
+    align-items:center!important;
+    justify-content:center!important;
+    overflow-y:auto!important;
+    overflow-x:hidden!important;
+  }
+  #modal .dialog.welcome-dialog,
+  #modal .dialog.welcome-dialog.welcome-variant-2{
+    position:relative!important;
+    inset:auto!important;
+    left:auto!important;
+    right:auto!important;
+    top:auto!important;
+    bottom:auto!important;
+    transform:none!important;
+    float:none!important;
+    display:block!important;
+    flex:0 0 auto!important;
+    margin:0 auto!important;
+    width:100%!important;
+    max-width:560px!important;
+    min-width:0!important;
+    max-height:calc(100dvh - 24px)!important;
+    min-height:0!important;
+    height:auto!important;
+    box-sizing:border-box!important;
+    padding:0!important;
+    border:2px solid #ffbd4d!important;
+    border-radius:18px!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+    background-color:#21102d!important;
+    background-image:
+      linear-gradient(180deg,rgba(31,10,42,.42),rgba(31,10,42,.48)),
+      url('/assets/welcome-model-magenta-scene.webp')!important;
+    background-size:100% 100%!important;
+    background-position:center center!important;
+    background-repeat:no-repeat!important;
+  }
+  #modal .dialog.welcome-dialog.welcome-variant-2::before,
+  #modal .dialog.welcome-dialog.welcome-variant-2::after{
+    content:none!important;
+    display:none!important;
+  }
+  #modal .dialog.welcome-dialog .welcome-layout,
+  #modal .dialog.welcome-dialog.welcome-variant-2 .welcome-layout{
+    display:block!important;
+    position:relative!important;
+    width:100%!important;
+    min-width:0!important;
+    min-height:0!important;
+    height:auto!important;
+    overflow:visible!important;
+    box-sizing:border-box!important;
+    background:none!important;
+  }
+  #modal .dialog.welcome-dialog .welcome-layout::before,
+  #modal .dialog.welcome-dialog.welcome-variant-2 .welcome-layout::before{
+    content:none!important;
+    display:none!important;
+  }
+  #modal .dialog.welcome-dialog .welcome-copy,
+  #modal .dialog.welcome-dialog.welcome-variant-2 .welcome-copy{
+    position:relative!important;
+    z-index:2!important;
+    display:flex!important;
+    flex-direction:column!important;
+    width:100%!important;
+    min-width:0!important;
+    min-height:0!important;
+    height:auto!important;
+    box-sizing:border-box!important;
+    padding:30px 22px 26px!important;
+    background:linear-gradient(180deg,rgba(31,10,42,.88),rgba(31,10,42,.78))!important;
+  }
+  #modal .dialog.welcome-dialog .welcome-copy h2,
+  #modal .dialog.welcome-dialog.welcome-variant-2 .welcome-copy h2{
+    max-width:100%!important;
+    overflow-wrap:anywhere!important;
+  }
+  #modal .dialog.welcome-dialog .welcome-copy .field,
+  #modal .dialog.welcome-dialog .welcome-copy button{
+    max-width:100%!important;
+    box-sizing:border-box!important;
+  }
+  #modal .dialog.welcome-dialog .auth-login-options{
+    width:100%!important;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+  }
+}
+
+
+/* V18.7: center the member inbox panel on phone screens instead of anchoring it off-canvas. */
+@media(max-width:700px){
+  .member-inbox.open .member-inbox-panel{
+    position:fixed!important;
+    left:50%!important;
+    right:auto!important;
+    top:50%!important;
+    bottom:auto!important;
+    transform:translate(-50%,-50%)!important;
+    width:min(360px,calc(100vw - 24px))!important;
+    max-width:calc(100vw - 24px)!important;
+    max-height:min(70dvh,430px)!important;
+    margin:0!important;
+    z-index:10050!important;
+  }
+}
+
 </style>
 </head><body>
 <header class="top"><div class="brand-lockup"><img class="brand-mark" src="/assets/female-mark.png" alt=""><div class="brand-copy"><div class="brand"><b>SEX</b>-CHAT</div><div class="brand-tagline">LIVE CHAT · PRIVATE CONNECTIONS</div></div></div><div class="topright"><button class="iconbtn" title="Toggle light/dark" onclick="toggleTheme()">◐</button><select id="siteLanguage" class="site-language" aria-label="Translate page" title="Translate page" onchange="setSiteLanguage(this.value)"><option value="en">English</option><option value="fr">Français</option><option value="th">ไทย</option><option value="vi">Tiếng Việt</option><option value="pt-BR">Português (Brasil)</option></select><button class="btn alt" onclick="showPage('promotions')">Promotions</button><button class="btn alt" onclick="showPage('app')">SEX-CHAT APP</button><button class="btn alt" onclick="showPage('wallet')">Wallet <span id="topbal">$0.00</span></button><button class="btn alt" id="loginBtn" onclick="openAuth()">Log in</button><button class="btn" id="registerBtn" onclick="openAuth(true)">Register</button><button class="btn alt profile-top-btn" id="accountBtn" style="display:none" onclick="openMemberProfile()"><img id="topAvatar" class="profile-top-avatar" src="/assets/avatar-1.webp" alt=""><span id="topAccountName">My account</span></button><button class="btn alt" id="vipBtn" style="display:none" onclick="openVipPage()">VIP: —</button><div class="member-inbox" id="memberInbox"><button class="member-inbox-btn" type="button" onclick="toggleMemberInbox()" aria-label="Notifications">✉<span class="member-inbox-count" id="memberInboxCount" style="display:none">0</span></button><div class="member-inbox-panel"><div class="member-inbox-head"><strong>Notifications</strong><button type="button" onclick="markMemberNotificationsRead()">Mark all read</button></div><div id="memberInboxList"><div class="member-notice">No notifications yet.</div></div></div></div><button class="header-icon-action" type="button" title="Followed creators" aria-label="Followed creators" onclick="openFavorites()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg></button><button class="header-icon-action" type="button" title="My Gift Cards" aria-label="My Gift Cards" onclick="openGiftCards()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M12 7v14M3 11h18M12 7H8.5a2.5 2.5 0 1 1 2.5-2.5V7Zm0 0h3.5A2.5 2.5 0 1 0 13 4.5V7Z"/></svg></button><button class="settings-gear" id="settingsBtn" type="button" aria-label="Settings" title="Settings" onclick="openSecurityCenter()" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.7 2.94-.09-.02a1.7 1.7 0 0 0-1.73.5l-.06.06h-3.4l-.06-.09a1.7 1.7 0 0 0-1.62-.78 1.7 1.7 0 0 0-1.1.53l-.06.07-3.4-1.96.02-.09a1.7 1.7 0 0 0-.5-1.73l-.06-.06v-3.4l.09-.06a1.7 1.7 0 0 0 .78-1.62 1.7 1.7 0 0 0-.53-1.1l-.07-.06 1.96-3.4.09.02a1.7 1.7 0 0 0 1.73-.5l.06-.06h3.4l.06.09a1.7 1.7 0 0 0 1.62.78 1.7 1.7 0 0 0 1.1-.53l.06-.07 3.4 1.96-.02.09a1.7 1.7 0 0 0 .5 1.73l.06.06v3.4l-.09.06A1.7 1.7 0 0 0 19.4 15Z"/></svg></button><button class="btn alt" id="logoutBtn" style="display:none" onclick="memberLogout()">Log out</button></div></header>
@@ -1534,7 +1669,7 @@ function openTwoFactorInfo(){document.getElementById('twoFactorInfoModal').class
 async function startTwoFactorSetup(platform){const panel=document.getElementById('twoFactorSetupPanel');panel.textContent='Preparing secure authenticator setup…';try{const r=await fetch('/api/me/2fa/setup',{method:'POST',credentials:'same-origin'}),d=await r.json();if(!r.ok)throw Error(d.error||'Could not start setup');panel.replaceChildren();const heading=document.createElement('h4');heading.textContent='Set up on '+platform;const instructions=document.createElement('p');instructions.className='notice';instructions.textContent='Open your authenticator app and scan this QR code. If scanning is unavailable, enter the setup key manually.';const qr=document.createElement('img');qr.className='security-qr';qr.src=d.qrDataUrl;qr.alt='Authenticator setup QR code';const key=document.createElement('code');key.style.cssText='display:block;word-break:break-all;text-align:center;padding:10px;background:#100d16;border-radius:8px';key.textContent=d.secret;const input=document.createElement('input');input.className='field';input.id='twoFactorEnableCode';input.inputMode='numeric';input.maxLength=6;input.placeholder='Enter the 6-digit code';const button=document.createElement('button');button.className='btn';button.type='button';button.textContent='Verify and Enable 2FA';button.onclick=enableTwoFactor;const msg=document.createElement('p');msg.id='twoFactorSetupMessage';msg.className='notice';panel.append(heading,instructions,qr,key,input,button,msg)}catch(e){panel.textContent=e.message}}
 async function enableTwoFactor(){const code=document.getElementById('twoFactorEnableCode')?.value||'',msg=document.getElementById('twoFactorSetupMessage');if(!/^\d{6}$/.test(code)){msg.textContent='Enter the current 6-digit code.';return}try{const r=await fetch('/api/me/2fa/enable',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})}),d=await r.json();if(!r.ok)throw Error(d.error||'Could not enable 2FA');msg.textContent='Two-factor authentication is now enabled.';document.getElementById('security2faStatus').textContent='Enabled · your account requires an authenticator code at sign-in.';document.getElementById('security2faStatus').style.color='#67e3a2';setTimeout(()=>openSecurityCenter(),600)}catch(e){msg.textContent=e.message}}
 let memberQrPollTimer=null,memberQrScannerInstance=null,memberQrScannerStarting=false,memberQrScannerLibraryPromise=null,memberQrScanHandled=false;let pendingPhoneQrApprovalToken='';function loadMemberQrScannerLibrary(){if(window.Html5Qrcode)return Promise.resolve();if(memberQrScannerLibraryPromise)return memberQrScannerLibraryPromise;memberQrScannerLibraryPromise=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='/vendor/html5-qrcode/html5-qrcode.min.js';script.onload=()=>window.Html5Qrcode?resolve():reject(Error('QR scanner library did not initialize.'));script.onerror=()=>reject(Error('Could not load the QR scanner. Refresh the page and try again.'));document.head.append(script)});return memberQrScannerLibraryPromise}async function startPhoneQrScanner(){const panel=document.getElementById('memberQrScannerPanel'),host=document.getElementById('memberQrScanner'),message=document.getElementById('memberQrScannerMessage');if(!currentMember){alert('Please sign in to SEX-CHAT on this phone first.');return}if(!navigator.mediaDevices?.getUserMedia){panel.style.display='block';message.textContent='Camera access requires HTTPS and a supported mobile browser. You can also use your phone camera app to scan the computer QR code.';return}if(memberQrScannerStarting||memberQrScannerInstance)return;memberQrScannerStarting=true;memberQrScanHandled=false;panel.style.display='block';message.textContent='Starting camera… Allow camera access, then point it at the QR code on your computer.';host.replaceChildren();try{await loadMemberQrScannerLibrary();memberQrScannerInstance=new Html5Qrcode('memberQrScanner',{verbose:false});await memberQrScannerInstance.start({facingMode:'environment'},{fps:10,qrbox:(w,h)=>{const side=Math.max(180,Math.min(280,w,h)-24);return{width:side,height:side}},aspectRatio:1},async decodedText=>{if(!memberQrScannerInstance||memberQrScanHandled)return;let scanned;try{scanned=new URL(decodedText)}catch{message.textContent='This is not a valid SEX-CHAT sign-in QR code. Keep scanning.';return}if(scanned.protocol!=='https:'||scanned.pathname!=='/qr-login.html'){message.textContent='This QR code is not a secure SEX-CHAT computer sign-in request. Keep scanning.';return}const token=scanned.searchParams.get('token')||'';if(token.length<30){message.textContent='The sign-in QR code is invalid. Keep scanning.';return}memberQrScanHandled=true;await stopPhoneQrScanner(true);message.textContent='QR code recognized. Approving this computer…';try{const r=await fetch('/api/qr-login/approve',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({token})}),d=await r.json();if(!r.ok)throw Error(d.error||'Could not approve this computer');message.textContent='Approved. The computer will sign in automatically. You can return to your computer.'}catch(e){message.textContent=e.message}});}catch(e){message.textContent=e.message||'Could not start the camera. Check browser camera permission and try again.';if(memberQrScannerInstance){try{await memberQrScannerInstance.clear()}catch{}memberQrScannerInstance=null}}finally{memberQrScannerStarting=false}}async function stopPhoneQrScanner(keepVisible=false){const panel=document.getElementById('memberQrScannerPanel');if(memberQrScannerInstance){try{if(memberQrScannerInstance.isScanning)await memberQrScannerInstance.stop();await memberQrScannerInstance.clear()}catch{}memberQrScannerInstance=null}if(panel)panel.style.display=keepVisible?'block':'none'}async function startMemberQrLogin(targetPanel){const panel=targetPanel||document.getElementById('memberQrLoginPanel');if(memberQrPollTimer)clearInterval(memberQrPollTimer);panel.textContent='Creating a secure sign-in QR code…';try{const r=await fetch('/api/qr-login/challenge',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:'{}'}),d=await r.json();if(!r.ok)throw Error(d.error||'Could not create QR code');panel.replaceChildren();const tip=document.createElement('p');tip.className='notice';tip.textContent='On your phone: open the camera, scan this QR code, sign in if prompted, and tap Approve Computer Sign-in.';const img=document.createElement('img');img.className='security-qr';img.src=d.qr;img.alt='One-time SEX-CHAT computer sign-in QR code';const status=document.createElement('p');status.className='notice';status.textContent='Waiting for phone approval… Code expires in 90 seconds.';panel.append(tip,img,status);const expires=Date.now()+90000;memberQrPollTimer=setInterval(async()=>{if(Date.now()>=expires){clearInterval(memberQrPollTimer);memberQrPollTimer=null;status.textContent='This QR code expired. Generate a new one to try again.';img.style.opacity='.35';return}try{const check=await fetch('/api/qr-login/status?token='+encodeURIComponent(d.token),{credentials:'same-origin',cache:'no-store'}),state=await check.json();if(!check.ok)throw Error(state.error||'Could not check sign-in');if(state.status==='authenticated'){clearInterval(memberQrPollTimer);memberQrPollTimer=null;status.textContent='Computer sign-in successful. Refreshing your SEX-CHAT account…';location.reload()}else if(state.status==='expired'){clearInterval(memberQrPollTimer);memberQrPollTimer=null;status.textContent='This QR code expired or was already used. Generate a new one.';img.style.opacity='.35'}else if(state.status==='approved')status.textContent='Phone approved. Completing secure computer sign-in…'}catch(e){status.textContent=e.message}},1400)}catch(e){panel.textContent=e.message}}async function disableTwoFactor(){const code=document.getElementById('twoFactorDisableCode')?.value||'';try{const r=await fetch('/api/me/2fa/disable',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})}),d=await r.json();if(!r.ok)throw Error(d.error||'Could not disable 2FA');openSecurityCenter()}catch(e){alert(e.message)}}
-let activeFrontendAnnouncement=null,memberAnnouncementEligibleAt=0,memberAnnouncementFetchBusy=false;function announcementDismissKey(a){const uid=currentMember?.uid||'member';return 'sexchat_announcement_dismissed_'+uid+'_'+a.id+'_'+String(a.created_at||'original')}function memberCanReceiveAnnouncements(){return !!currentMember}function scheduleMemberAnnouncements(){if(!currentMember){memberAnnouncementEligibleAt=0;return}if(!memberAnnouncementEligibleAt)memberAnnouncementEligibleAt=Date.now()+15000;setTimeout(()=>checkFrontendAnnouncements(),Math.max(0,memberAnnouncementEligibleAt-Date.now()))}function showFrontendAnnouncement(a){if(!a||!a.id||!currentMember)return;const key=announcementDismissKey(a);try{if(localStorage.getItem(key)==='1')return}catch(e){}if(activeFrontendAnnouncement&&String(activeFrontendAnnouncement.id)===String(a.id))return;activeFrontendAnnouncement=a;document.getElementById('announcementModalTitle').textContent=a.title||'Announcement';const imgs=document.getElementById('announcementImagesBox');imgs.replaceChildren();(Array.isArray(a.images)?a.images:[]).forEach(src=>{const im=document.createElement('img');im.src=src;im.alt=a.title||'Announcement image';im.loading='eager';im.onerror=()=>{im.style.display='none'};imgs.append(im)});document.getElementById('announcementMessageBox').textContent=a.message||'';const btn=document.getElementById('announcementActionButton');if(a.button_url){btn.style.display='inline-block';btn.textContent=a.button_label||'Open';btn.onclick=()=>{try{const target=new URL(a.button_url,location.href);if(target.origin===location.origin)location.assign(target.href);else window.open(target.href,'_blank','noopener,noreferrer')}catch(e){}}}else btn.style.display='none';document.getElementById('announcementModal').classList.add('show')}async function checkFrontendAnnouncements(){if(!memberAnnouncementEligibleAt||Date.now()<memberAnnouncementEligibleAt||memberAnnouncementFetchBusy||activeFrontendAnnouncement||!currentMember)return;memberAnnouncementFetchBusy=true;try{const r=await fetch('/api/announcements',{cache:'no-store',credentials:'same-origin'});if(!r.ok)return;const d=await r.json();for(const a of (d.announcements||[])){const key=announcementDismissKey(a);let dismissed=false;try{dismissed=localStorage.getItem(key)==='1'}catch(e){}if(!dismissed){showFrontendAnnouncement(a);break}}}catch(e){}finally{memberAnnouncementFetchBusy=false}}function dismissFrontendAnnouncement(){if(activeFrontendAnnouncement){try{localStorage.setItem(announcementDismissKey(activeFrontendAnnouncement),'1')}catch(e){}}document.getElementById('announcementModal').classList.remove('show');activeFrontendAnnouncement=null;setTimeout(()=>checkFrontendAnnouncements(),250)}setInterval(checkFrontendAnnouncements,5000);function handleAnnouncementDeepLink(){const id=new URLSearchParams(location.search).get('open');const allowed=new Set(['home','wallet','promotions','member-specials','special-1','special-2','special-3','special-4','vip','gift-cards','app','invisible-mode-detail']);if(!id||!allowed.has(id))return;if(['wallet','vip','gift-cards'].includes(id)&&!currentMember){openAuth();return}history.replaceState(null,'',location.pathname);showPage(id)}
+let activeFrontendAnnouncement=null,memberAnnouncementEligibleAt=0,memberAnnouncementFetchBusy=false;const announcementBrowserSessionKey='sexchat_announcement_shown_this_browser_session_v1',announcementBrowserOpenedAt=Date.now();function announcementAlreadyShownThisSession(){try{return sessionStorage.getItem(announcementBrowserSessionKey)==='1'}catch(e){return false}}function markAnnouncementShownThisSession(){try{sessionStorage.setItem(announcementBrowserSessionKey,'1')}catch(e){}}function memberCanReceiveAnnouncements(){return !!currentMember}function scheduleMemberAnnouncements(){if(!currentMember){memberAnnouncementEligibleAt=0;return}if(announcementAlreadyShownThisSession())return;if(!memberAnnouncementEligibleAt)memberAnnouncementEligibleAt=announcementBrowserOpenedAt+180000;setTimeout(()=>checkFrontendAnnouncements(),Math.max(0,memberAnnouncementEligibleAt-Date.now()))}function showFrontendAnnouncement(a){if(!a||!a.id||!currentMember||announcementAlreadyShownThisSession())return;if(activeFrontendAnnouncement&&String(activeFrontendAnnouncement.id)===String(a.id))return;markAnnouncementShownThisSession();activeFrontendAnnouncement=a;document.getElementById('announcementModalTitle').textContent=a.title||'Announcement';const imgs=document.getElementById('announcementImagesBox');imgs.replaceChildren();(Array.isArray(a.images)?a.images:[]).forEach(src=>{const im=document.createElement('img');im.src=src;im.alt=a.title||'Announcement image';im.loading='eager';im.onerror=()=>{im.style.display='none'};imgs.append(im)});document.getElementById('announcementMessageBox').textContent=a.message||'';const btn=document.getElementById('announcementActionButton');if(a.button_url){btn.style.display='inline-block';btn.textContent=a.button_label||'Open';btn.onclick=()=>{try{const target=new URL(a.button_url,location.href);if(target.origin===location.origin)location.assign(target.href);else window.open(target.href,'_blank','noopener,noreferrer')}catch(e){}}}else btn.style.display='none';document.getElementById('announcementModal').classList.add('show')}async function checkFrontendAnnouncements(){if(!memberAnnouncementEligibleAt||Date.now()<memberAnnouncementEligibleAt||memberAnnouncementFetchBusy||activeFrontendAnnouncement||!currentMember||announcementAlreadyShownThisSession())return;memberAnnouncementFetchBusy=true;try{const r=await fetch('/api/announcements',{cache:'no-store',credentials:'same-origin'});if(!r.ok)return;const d=await r.json();const available=(d.announcements||[]).filter(a=>a&&a.id);if(available.length){const chosen=available[Math.floor(Math.random()*available.length)];showFrontendAnnouncement(chosen)}}catch(e){}finally{memberAnnouncementFetchBusy=false}}function dismissFrontendAnnouncement(){document.getElementById('announcementModal').classList.remove('show');activeFrontendAnnouncement=null}setInterval(checkFrontendAnnouncements,5000);function handleAnnouncementDeepLink(){const id=new URLSearchParams(location.search).get('open');const allowed=new Set(['home','wallet','promotions','member-specials','special-1','special-2','special-3','special-4','vip','gift-cards','app','invisible-mode-detail']);if(!id||!allowed.has(id))return;if(['wallet','vip','gift-cards'].includes(id)&&!currentMember){openAuth();return}history.replaceState(null,'',location.pathname);showPage(id)}
 
 /* Desktop keyboard accessibility: Escape closes overlays; Enter submits the active auth form. */
 document.addEventListener('keydown',function(event){
