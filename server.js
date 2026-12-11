@@ -363,10 +363,10 @@ app.delete('/api/admin/session',async(req,res)=>{try{const staffContext=req.get(
  app.post('/api/admin/root/2fa/reset',admin,async(req,res)=>{if(req.adminRole!=='superadmin')return res.status(403).json({error:'Only the primary administrator can manage primary 2FA.'});await pool.query('UPDATE admin_root_security SET totp_secret_enc=NULL,totp_pending_secret_enc=NULL,totp_enabled=false,updated_at=now() WHERE id=1');res.json({ok:true,enabled:false})});
  app.post('/api/admin/staff/login',limiter,async(req,res)=>{
   try{
-   const username=String(req.body?.username||'').trim().toLowerCase(),password=String(req.body?.password||''),code=String(req.body?.code||''),accountId=Number(req.body?.accountId)||0;
+   const username=String(req.body?.username||'').normalize('NFKC').trim().toLowerCase(),password=String(req.body?.password||''),code=String(req.body?.code||''),accountId=Number(req.body?.accountId)||0;
    if(!Number.isSafeInteger(accountId)||accountId<1)return res.status(400).json({error:'Open the individual staff login link assigned to your account.'});
    if(!username||!password)return res.status(400).json({error:'Enter your username and password.'});
-   const q=await pool.query('SELECT * FROM admin_staff_accounts WHERE lower(username)=lower($1) AND active=true AND ($2::bigint=0 OR id=$2)',[username,accountId]);
+   const q=await pool.query('SELECT * FROM admin_staff_accounts WHERE id=$1 AND lower(username)=lower($2) AND active=true',[accountId,username]);
    if(!q.rowCount||!(await bcrypt.compare(password,q.rows[0].password_hash)))return res.status(401).json({error:'Invalid username or password.'});
    const staff=q.rows[0];
    if(staff.totp_enabled){let secret='';try{secret=decryptTotpSecret(staff.totp_secret_enc)}catch{}if(!verifyTotp(secret,code))return res.status(401).json({error:'Enter a valid 2FA verification code.'})}
@@ -399,6 +399,27 @@ app.delete('/api/admin/session',async(req,res)=>{try{const staffContext=req.get(
    await pool.query('INSERT INTO admin_audit(actor,action,target,details) VALUES($1,$2,$3,$4)',[req.adminActor,'staff_account_created',username,{role,team,permissions}]);
    res.status(201).json({ok:true,account:{...q.rows[0],login_link:generatedLoginLink}});
   }catch(e){if(e.code==='23505')return res.status(409).json({error:'That username already exists.'});res.status(400).json({error:'Could not create account.'})}
+ });
+ app.post('/api/admin/staff/:id/password',admin,async(req,res)=>{
+  if(req.adminRole!=='superadmin')return res.status(403).json({error:'Only the primary administrator can reset staff passwords.'});
+  const id=Number(req.params.id),password=String(req.body?.password||'');
+  if(!Number.isSafeInteger(id)||id<1)return res.status(400).json({error:'Invalid account.'});
+  if(password.length<12||password.length>200)return res.status(400).json({error:'Password must contain between 12 and 200 characters.'});
+  const c=await pool.connect();
+  try{
+   await c.query('BEGIN');
+   const hash=await bcrypt.hash(password,12);
+   const q=await c.query('UPDATE admin_staff_accounts SET password_hash=$1,updated_at=now() WHERE id=$2 RETURNING id,username,active',[hash,id]);
+   if(!q.rowCount)throw new Error('Account not found.');
+   await c.query('DELETE FROM admin_sessions WHERE staff_id=$1',[id]);
+   await c.query('INSERT INTO admin_audit(actor,action,target,details) VALUES($1,$2,$3,$4)',[req.adminActor,'staff_password_reset',q.rows[0].username,{sessions_revoked:true}]);
+   await c.query('COMMIT');
+   res.json({ok:true,account:{id:q.rows[0].id,username:q.rows[0].username,active:q.rows[0].active},sessionsRevoked:true});
+  }catch(e){
+   await c.query('ROLLBACK');
+   console.error('Staff password reset failed:',e.message);
+   res.status(e.message==='Account not found.'?404:400).json({error:e.message==='Account not found.'?e.message:'Could not reset account password.'});
+  }finally{c.release()}
  });
  app.patch('/api/admin/staff/:id',admin,async(req,res)=>{
   if(req.adminRole!=='superadmin')return res.status(403).json({error:'Only the primary administrator can manage accounts.'});
