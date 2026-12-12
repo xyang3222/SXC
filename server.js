@@ -109,7 +109,7 @@ CREATE TABLE IF NOT EXISTS deposit_submission_limits(
  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 `);
- const savedBonga=await pool.query("SELECT value FROM app_settings WHERE key='bongacash_models_url'"); if(savedBonga.rowCount){const v=savedBonga.rows[0].value;bongaSavedUrl=String(typeof v==='string'?v:(v?.url||''));} const savedCb=await pool.query("SELECT value FROM app_settings WHERE key='chaturbate_api_url'"); if(savedCb.rowCount){const v=savedCb.rows[0].value;chaturbateSavedUrl=String(typeof v==='string'?v:(v?.url||''));} const savedCbEmbed=await pool.query("SELECT value FROM app_settings WHERE key='chaturbate_embed_template'"); if(savedCbEmbed.rowCount){const v=savedCbEmbed.rows[0].value;chaturbateSavedEmbedTemplate=String(typeof v==='string'?v:(v?.template||''));} const savedStrip=await pool.query("SELECT value FROM app_settings WHERE key='stripcash_models_config'"); if(savedStrip.rowCount){const v=savedStrip.rows[0].value;stripcashSavedConfig=typeof v==='string'?JSON.parse(v):v||{};} const migrationConn=await pool.connect(); try { await migrationConn.query('BEGIN'); const billingMigration=await migrationConn.query("SELECT key FROM app_migrations WHERE key='live-viewing-billing-v1'"); if(!billingMigration.rowCount){await migrationConn.query("ALTER TABLE ledger DROP CONSTRAINT IF EXISTS ledger_type_check");await migrationConn.query("ALTER TABLE ledger ADD CONSTRAINT ledger_type_check CHECK(type IN('deposit','admin_credit','admin_debit','viewing_charge','welcome_bonus','referral_commission'))");await migrationConn.query("INSERT INTO app_migrations(key) VALUES('live-viewing-billing-v1') ON CONFLICT DO NOTHING");} await migrationConn.query('COMMIT'); } catch(e) { await migrationConn.query('ROLLBACK').catch(()=>{}); throw e; } finally { migrationConn.release(); } const rewardsConn=await pool.connect();try{await rewardsConn.query('BEGIN');const rewardsMigration=await rewardsConn.query("INSERT INTO app_migrations(key) VALUES('member-rewards-v1') ON CONFLICT DO NOTHING RETURNING key");if(rewardsMigration.rowCount){await rewardsConn.query("ALTER TABLE ledger DROP CONSTRAINT IF EXISTS ledger_type_check");await rewardsConn.query("ALTER TABLE ledger ADD CONSTRAINT ledger_type_check CHECK(type IN('deposit','admin_credit','admin_debit','viewing_charge','welcome_bonus','referral_commission'))");}await rewardsConn.query('COMMIT')}catch(e){await rewardsConn.query('ROLLBACK').catch(()=>{});throw e}finally{rewardsConn.release()} const invisibleMigration=await pool.query("INSERT INTO app_migrations(key) VALUES('invisible-mode-member-notifications-v1') ON CONFLICT DO NOTHING RETURNING key"); if(invisibleMigration.rowCount){await pool.query('ALTER TABLE ledger DROP CONSTRAINT IF EXISTS ledger_type_check');await pool.query("ALTER TABLE ledger ADD CONSTRAINT ledger_type_check CHECK(type IN('deposit','admin_credit','admin_debit','viewing_charge','welcome_bonus','referral_commission','invisible_mode_purchase'))");} const v16Migration=await pool.query("INSERT INTO app_migrations(key) VALUES('v16-community-tips-giftcards-v1') ON CONFLICT DO NOTHING RETURNING key"); if(v16Migration.rowCount){await pool.query('ALTER TABLE ledger DROP CONSTRAINT IF EXISTS ledger_type_check');await pool.query("ALTER TABLE ledger ADD CONSTRAINT ledger_type_check CHECK(type IN('deposit','admin_credit','admin_debit','viewing_charge','welcome_bonus','referral_commission','invisible_mode_purchase','creator_tip','gift_card_reward'))");} for(const [k,[a,n]] of Object.entries(NETS))await pool.query('INSERT INTO payment_methods(network,asset,address,enabled) VALUES($1,$2,$3,false) ON CONFLICT(network) DO NOTHING',[k,a,'']);
+ const savedBonga=await pool.query("SELECT value FROM app_settings WHERE key='bongacash_models_url'"); if(savedBonga.rowCount){const v=savedBonga.rows[0].value;bongaSavedUrl=String(typeof v==='string'?v:(v?.url||''));} const savedAmateur=await pool.query("SELECT value FROM app_settings WHERE key='amateurcash_config'"); if(savedAmateur.rowCount){const v=savedAmateur.rows[0].value;amateurCashSavedConfig=typeof v==='string'?JSON.parse(v):v||{};} const savedCb=await pool.query("SELECT value FROM app_settings WHERE key='chaturbate_api_url'"); if(savedCb.rowCount){const v=savedCb.rows[0].value;chaturbateSavedUrl=String(typeof v==='string'?v:(v?.url||''));} const savedCbEmbed=await pool.query("SELECT value FROM app_settings WHERE key='chaturbate_embed_template'"); if(savedCbEmbed.rowCount){const v=savedCbEmbed.rows[0].value;chaturbateSavedEmbedTemplate=String(typeof v==='string'?v:(v?.template||''));} const savedStrip=await pool.query("SELECT value FROM app_settings WHERE key='stripcash_models_config'"); if(savedStrip.rowCount){const v=savedStrip.rows[0].value;stripcashSavedConfig=typeof v==='string'?JSON.parse(v):v||{};} const migrationConn=await pool.connect(); try { await migrationConn.query('BEGIN'); const billingMigration=await migrationConn.query("SELECT key FROM app_migrations WHERE key='live-viewing-billing-v1'"); if(!billingMigration.rowCount){await migrationConn.query("ALTER TABLE ledger DROP CONSTRAINT IF EXISTS ledger_type_check");await migrationConn.query("ALTER TABLE ledger ADD CONSTRAINT ledger_type_check CHECK(type IN('deposit','admin_credit','admin_debit','viewing_charge','welcome_bonus','referral_commission'))");await migrationConn.query("INSERT INTO app_migrations(key) VALUES('live-viewing-billing-v1') ON CONFLICT DO NOTHING");} await migrationConn.query('COMMIT'); } catch(e) { await migrationConn.query('ROLLBACK').catch(()=>{}); throw e; } finally { migrationConn.release(); } const rewardsConn=await pool.connect();try{await rewardsConn.query('BEGIN');const rewardsMigration=await rewardsConn.query("INSERT INTO app_migrations(key) VALUES('member-rewards-v1') ON CONFLICT DO NOTHING RETURNING key");if(rewardsMigration.rowCount){await rewardsConn.query("ALTER TABLE ledger DROP CONSTRAINT IF EXISTS ledger_type_check");await rewardsConn.query("ALTER TABLE ledger ADD CONSTRAINT ledger_type_check CHECK(type IN('deposit','admin_credit','admin_debit','viewing_charge','welcome_bonus','referral_commission'))");}await rewardsConn.query('COMMIT')}catch(e){await rewardsConn.query('ROLLBACK').catch(()=>{});throw e}finally{rewardsConn.release()} const invisibleMigration=await pool.query("INSERT INTO app_migrations(key) VALUES('invisible-mode-member-notifications-v1') ON CONFLICT DO NOTHING RETURNING key"); if(invisibleMigration.rowCount){await pool.query('ALTER TABLE ledger DROP CONSTRAINT IF EXISTS ledger_type_check');await pool.query("ALTER TABLE ledger ADD CONSTRAINT ledger_type_check CHECK(type IN('deposit','admin_credit','admin_debit','viewing_charge','welcome_bonus','referral_commission','invisible_mode_purchase'))");} const v16Migration=await pool.query("INSERT INTO app_migrations(key) VALUES('v16-community-tips-giftcards-v1') ON CONFLICT DO NOTHING RETURNING key"); if(v16Migration.rowCount){await pool.query('ALTER TABLE ledger DROP CONSTRAINT IF EXISTS ledger_type_check');await pool.query("ALTER TABLE ledger ADD CONSTRAINT ledger_type_check CHECK(type IN('deposit','admin_credit','admin_debit','viewing_charge','welcome_bonus','referral_commission','invisible_mode_purchase','creator_tip','gift_card_reward'))");} for(const [k,[a,n]] of Object.entries(NETS))await pool.query('INSERT INTO payment_methods(network,asset,address,enabled) VALUES($1,$2,$3,false) ON CONFLICT(network) DO NOTHING',[k,a,'']);
  // Migrate any QR files still present on the old persistent upload volume into PostgreSQL.
  const legacyQr=await pool.query('SELECT network,qr_path FROM payment_methods WHERE qr_data IS NULL AND qr_path LIKE $1',['/uploads/%']);
  for(const row of legacyQr.rows){try{const file=path.join(uploadDir,path.basename(row.qr_path));const data=fs.readFileSync(file);const ext=path.extname(file).toLowerCase();const mime=ext==='.jpg'||ext==='.jpeg'?'image/jpeg':ext==='.webp'?'image/webp':'image/png';await pool.query('UPDATE payment_methods SET qr_data=$1,qr_mime=$2 WHERE network=$3 AND qr_data IS NULL',[data,mime,row.network]);}catch(e){console.warn('Legacy payment QR migration skipped for '+row.network+': '+e.message)}}
@@ -560,7 +560,7 @@ app.post('/api/support/assistant',async(req,res)=>{try{const message=String(req.
 
 app.get('/api/admin/members',admin,async(req,res)=>{const q=await pool.query('SELECT m.uid,m.email,m.username,m.status,m.registration_ip,m.created_at,w.balance FROM members m JOIN wallets w ON w.member_id=m.id ORDER BY m.id DESC LIMIT 500');res.json({members:q.rows})});
 app.get('/api/admin/users',admin,async(req,res)=>{const term=String(req.query.q||'').trim();const q=await pool.query("SELECT uid,email,username,status,registration_ip,created_at,last_login_at,last_login_ip,last_login_user_agent FROM members WHERE ($1='' OR uid ILIKE '%'||$1||'%' OR email ILIKE '%'||$1||'%' OR username ILIKE '%'||$1||'%' OR COALESCE(registration_ip,'') ILIKE '%'||$1||'%') ORDER BY id DESC LIMIT 500",[term]);const device=ua=>{const v=String(ua||'');const browser=/Edg\//.test(v)?'Edge':/OPR\//.test(v)?'Opera':/Chrome\//.test(v)?'Chrome':/Firefox\//.test(v)?'Firefox':/Safari\//.test(v)?'Safari':'Unknown browser';const os=/Android/i.test(v)?'Android':/(iPhone|iPad|iPod)/i.test(v)?'iOS':/Windows/i.test(v)?'Windows':/Mac OS/i.test(v)?'macOS':/Linux/i.test(v)?'Linux':'Unknown OS';const form=/Mobile|Android|iPhone/i.test(v)?'Phone':/iPad|Tablet/i.test(v)?'Tablet':'Desktop';return v?`${form} · ${browser} · ${os}`:''};res.json({users:q.rows.map(m=>({uid:m.uid,email:m.email,username:m.username,status:m.status,registrationIp:m.registration_ip,registeredAt:m.created_at,method:'Email',lastLogin:m.last_login_at||'Not recorded',lastLoginIp:m.last_login_ip||'',lastLoginDevice:device(m.last_login_user_agent)}))})});
-app.get('/api/admin/dashboard-stats',admin,async(req,res)=>{try{const [u,d,v]=await Promise.all([pool.query('SELECT COUNT(*)::int AS count FROM members'),pool.query("SELECT COUNT(*)::int AS count FROM deposits WHERE status='pending'"),pool.query("SELECT COUNT(*)::int AS count FROM visitor_presence WHERE last_seen_at>now()-interval '90 seconds'")]);const configured=[!!currentBongaUrl(),!!currentChaturbateUrl(),!!currentStripcashConfig().url].filter(Boolean).length;res.json({registeredUsers:u.rows[0].count,onlineVisitors:v.rows[0].count,pendingDeposits:d.rows[0].count,providerConnections:configured,providerTotal:3})}catch(e){res.status(503).json({error:'Could not load dashboard statistics'})}});
+app.get('/api/admin/dashboard-stats',admin,async(req,res)=>{try{const [u,d,v]=await Promise.all([pool.query('SELECT COUNT(*)::int AS count FROM members'),pool.query("SELECT COUNT(*)::int AS count FROM deposits WHERE status='pending'"),pool.query("SELECT COUNT(*)::int AS count FROM visitor_presence WHERE last_seen_at>now()-interval '90 seconds'")]);const configured=[!!currentBongaUrl(),!!currentChaturbateUrl(),!!currentStripcashConfig().url,!!currentAmateurCashConfig().url].filter(Boolean).length;res.json({registeredUsers:u.rows[0].count,onlineVisitors:v.rows[0].count,pendingDeposits:d.rows[0].count,providerConnections:configured,providerTotal:4})}catch(e){res.status(503).json({error:'Could not load dashboard statistics'})}});
 app.get('/api/admin/model-telegram-contacts',admin,async(req,res)=>{const q=await pool.query('SELECT provider,model_username,telegram_username,updated_at FROM model_telegram_contacts ORDER BY provider,model_username');res.json({contacts:q.rows})});
 app.post('/api/admin/model-telegram-contacts',admin,async(req,res)=>{const provider=String(req.body.provider||'bongacash').toLowerCase(),mode=String(req.body.mode||'one'),telegram=String(req.body.telegramUsername||'').trim().replace(/^@/,''),allModels=!!req.body.allModels;const validProviders=['bongacash','chaturbate','stripcash','all'];if(!validProviders.includes(provider)||! /^[A-Za-z0-9_]{5,32}$/.test(telegram))return res.status(400).json({error:'Choose a supported provider and enter a valid Telegram username (5–32 letters, numbers or underscores).'});let assignments=[];if(allModels){if(mode!=='all')return res.status(400).json({error:'Invalid all-model assignment mode.'});assignments=[{provider,model:'*'}]}else{const submitted=Array.isArray(req.body.modelUsernames)?req.body.modelUsernames:[];if(!['one','ten','twenty'].includes(mode))return res.status(400).json({error:'Choose 1-to-1, 10-to-1, 20-to-1, or All models.'});const required=mode==='one'?1:(mode==='ten'?10:20);if(submitted.length!==required)return res.status(400).json({error:'Select exactly '+required+' model(s) for this assignment mode.'});for(const item of submitted){const p=String(item?.provider||provider).toLowerCase(),model=String(item?.username||'').trim();if(!['bongacash','chaturbate','stripcash'].includes(p)||!model||model.length>120|| (provider!=='all'&&p!==provider))return res.status(400).json({error:'Each selected model must belong to the selected provider.'});assignments.push({provider:p,model})}}const client=await pool.connect();try{await client.query('BEGIN');for(const item of assignments){await client.query('INSERT INTO model_telegram_contacts(provider,model_username,telegram_username) VALUES($1,$2,$3) ON CONFLICT(provider,model_username) DO UPDATE SET telegram_username=EXCLUDED.telegram_username,updated_at=now()',[item.provider,item.model,telegram])}await client.query('INSERT INTO admin_audit(actor,action,target,details) VALUES($1,$2,$3,$4)',[req.adminActor,'model_telegram_contact_update',assignments.map(x=>x.provider+':'+x.model).join(',').slice(0,500),{provider,mode,telegramUsername:telegram,assignmentCount:assignments.length,allModels}]);await client.query('COMMIT');res.json({ok:true,provider,mode,telegramUsername:telegram,assignmentCount:assignments.length,message:allModels?'Applied one Telegram contact to all models for '+provider+'.':'Saved one Telegram contact for '+assignments.length+' selected model(s).'})}catch(e){await client.query('ROLLBACK');console.error('Model Telegram contact save failed:',e.message);res.status(503).json({error:'Could not save Telegram contact assignment.'})}finally{client.release()}});
 app.get('/api/model-telegram-contact/:provider/:username',auth,async(req,res)=>{try{const provider=String(req.params.provider||'').toLowerCase(),username=String(req.params.username||'');if(!['bongacash','chaturbate','stripcash'].includes(provider)||!username||username.length>120)return res.status(400).json({error:'Invalid model'});const member=await pool.query("SELECT vip_level,private_access_unlocked_at,COALESCE((SELECT SUM(amount) FROM deposits WHERE member_id=$1 AND status='approved'),0) AS total FROM members WHERE id=$1",[req.member.memberId]);const allowedLevels=['private_access','gold_vip','platinum','diamond'];if(Number(member.rows[0]?.total||0)<500||!member.rows[0]?.private_access_unlocked_at||!allowedLevels.includes(member.rows[0]?.vip_level))return res.status(403).json({error:'Unlock Private Access (Level 2) on the VIP page after reaching $500 in cumulative approved deposits.'});const q=await pool.query("SELECT telegram_username FROM model_telegram_contacts WHERE (provider=$1 AND lower(model_username)=lower($2)) OR (provider=$1 AND model_username='*') OR (provider='all' AND model_username='*') ORDER BY updated_at DESC,CASE WHEN provider=$1 AND lower(model_username)=lower($2) THEN 0 WHEN provider=$1 THEN 1 ELSE 2 END LIMIT 1",[provider,username]);res.set('Cache-Control','no-store');res.json({telegramUsername:q.rows[0]?.telegram_username||null,vipEligible:true})}catch(e){res.status(503).json({error:'Could not verify Private Access eligibility'})}});
@@ -773,6 +773,102 @@ app.post('/api/admin/providers/bongacash/refresh', admin, async (req, res) => {
     res.json({ ok: true, count: data.count, fetchedAt: data.fetchedAt });
   } catch (error) { res.status(502).json({ ok: false, error: error.message, cachedCount: bongaCache.count }); }
 });
+// Amateur Cash affiliate feed + official widget configuration. The widget
+// snippet is stored as configuration only; it is never executed by the admin API.
+let amateurCashSavedConfig = {};
+let amateurCashCache = { provider: 'amateurcash', status: 'not-configured', count: 0, models: [], error: null, fetchedAt: null };
+function currentAmateurCashConfig() {
+  return {
+    url: String(amateurCashSavedConfig.url || process.env.AMATEURCASH_JSON_URL || '').trim(),
+    embedCode: String(amateurCashSavedConfig.embedCode || process.env.AMATEURCASH_EMBED_CODE || '').trim()
+  };
+}
+function safeAmateurCashFeedUrl(value) {
+  try { const u = new URL(String(value || '')); return u.protocol === 'https:' && u.hostname === 'api.a00s.net' && u.pathname === '/v3/cache/affiliates/camsfeed/json'; }
+  catch { return false; }
+}
+function safeAmateurCashWidgetCode(value) {
+  const code = String(value || '');
+  if (!code || code.length > 12000) return false;
+  const script = code.match(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>\s*<\/script>/i);
+  const div = code.match(/<div\b([^>]*)><\/div>/i);
+  if (!script || !div) return false;
+  try {
+    const scriptUrl = new URL(script[1]);
+    if (scriptUrl.protocol !== 'https:' || scriptUrl.hostname !== 'cdn.a00s.net' || scriptUrl.pathname !== '/widgetaffiliates.min.js') return false;
+    const attrs = div[1];
+    const id = attrs.match(/\bid=["']affiliate-iframe-widget-\d+["']/i);
+    const src = attrs.match(/\bdata-src=["']https:\/\/widget\.a00s\.net["']/i);
+    const community = attrs.match(/\bdata-community=["']www\.amateur\.tv["']/i);
+    const campaign = attrs.match(/\bdata-id=["'][a-f0-9-]{20,}["']/i);
+    return !!(id && src && community && campaign);
+  } catch { return false; }
+}
+function amateurCashFindModels(payload) {
+  const preferred = ['models', 'cams', 'rooms', 'results', 'items', 'list', 'users', 'data'];
+  const seen = new Set();
+  function visit(value, depth) {
+    if (!value || depth > 5 || typeof value !== 'object' || seen.has(value)) return null;
+    seen.add(value);
+    if (Array.isArray(value)) {
+      if (value.length && value.some(x => x && typeof x === 'object')) return value;
+      return null;
+    }
+    for (const key of preferred) if (Object.prototype.hasOwnProperty.call(value, key)) {
+      const found = visit(value[key], depth + 1); if (found) return found;
+    }
+    for (const child of Object.values(value)) { const found = visit(child, depth + 1); if (found) return found; }
+    return null;
+  }
+  return visit(payload, 0) || [];
+}
+function normalizeAmateurCashModel(model, index) {
+  const username = String(model.username || model.user || model.nickname || model.nick || model.name || model.id || `amateur-${index + 1}`).trim();
+  const displayName = String(model.displayName || model.display_name || model.nickname || model.nick || model.name || username).trim();
+  const image = String(model.image || model.imageUrl || model.image_url || model.preview || model.previewUrl || model.thumbnail || model.thumb || model.avatar || '').trim();
+  const viewers = Number(model.viewers || model.viewersCount || model.viewers_count || model.users || 0);
+  return { ...model, username: username.slice(0, 120), displayName: displayName.slice(0, 160), image, thumbnail: image, viewers: Number.isFinite(viewers) ? viewers : 0, provider: 'amateurcash' };
+}
+async function refreshAmateurCash() {
+  const cfg = currentAmateurCashConfig();
+  if (!cfg.url) throw new Error('Enter the Amateur Cash JSON Feed URL first.');
+  if (!safeAmateurCashFeedUrl(cfg.url)) throw new Error('Use the official HTTPS api.a00s.net Amateur Cash camsfeed JSON endpoint.');
+  if (!safeAmateurCashWidgetCode(cfg.embedCode)) throw new Error('Paste the complete official Amateur Cash widget script and div embed code, then save.');
+  const response = await fetch(cfg.url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(20000) });
+  if (!response.ok) throw new Error('Amateur Cash JSON Feed returned HTTP ' + response.status);
+  const payload = await response.json();
+  const rawModels = amateurCashFindModels(payload);
+  const models = rawModels.slice(0, 50).map(normalizeAmateurCashModel);
+  amateurCashCache = { provider: 'amateurcash', status: 'connected', count: models.length, models, error: null, fetchedAt: new Date().toISOString() };
+  io.emit('provider:amateurcash:rooms', { count: models.length, fetchedAt: amateurCashCache.fetchedAt });
+  return amateurCashCache;
+}
+app.get('/api/admin/providers/amateurcash/config', admin, (req, res) => {
+  const cfg = currentAmateurCashConfig();
+  res.json({ configured: !!cfg.url && !!cfg.embedCode, url: cfg.url, embedCode: cfg.embedCode, source: amateurCashSavedConfig.url ? 'database' : (process.env.AMATEURCASH_JSON_URL ? 'railway-variable' : 'missing'), status: amateurCashCache.status, count: amateurCashCache.count, fetchedAt: amateurCashCache.fetchedAt, error: amateurCashCache.error });
+});
+app.post('/api/admin/providers/amateurcash/config', admin, async (req, res) => {
+  const url = String(req.body?.url || '').trim();
+  const embedCode = String(req.body?.embedCode || '').trim();
+  if (!safeAmateurCashFeedUrl(url)) return res.status(400).json({ error: 'Enter the official HTTPS Amateur Cash JSON Feed URL from api.a00s.net.' });
+  if (!safeAmateurCashWidgetCode(embedCode)) return res.status(400).json({ error: 'Paste the complete official widgetaffiliates.min.js script and affiliate-iframe-widget div code.' });
+  try {
+    await pool.query("INSERT INTO app_settings(key,value,updated_at) VALUES('amateurcash_config',$1::jsonb,now()) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value,updated_at=now()", [JSON.stringify({ url, embedCode })]);
+    amateurCashSavedConfig = { url, embedCode };
+    amateurCashCache = { provider: 'amateurcash', status: 'configured', count: 0, models: [], error: null, fetchedAt: null };
+    res.json({ ok: true, message: 'Amateur Cash JSON Feed and official Widget code saved permanently in PostgreSQL.' });
+  } catch (error) { res.status(500).json({ error: 'Could not save Amateur Cash settings.' }); }
+});
+app.post('/api/admin/providers/amateurcash/test', admin, async (req, res) => {
+  try { const data = await refreshAmateurCash(); res.json({ ok: true, provider: 'amateurcash', count: data.count, fetchedAt: data.fetchedAt, preview: data.models.slice(0, 3), widgetConfigured: true }); }
+  catch (error) { amateurCashCache = { ...amateurCashCache, status: 'error', error: error.message }; res.status(502).json({ ok: false, error: error.message, cachedCount: amateurCashCache.count }); }
+});
+app.post('/api/admin/providers/amateurcash/refresh', admin, async (req, res) => {
+  try { const data = await refreshAmateurCash(); res.json({ ok: true, provider: 'amateurcash', count: data.count, fetchedAt: data.fetchedAt, preview: data.models.slice(0, 3) }); }
+  catch (error) { amateurCashCache = { ...amateurCashCache, status: 'error', error: error.message }; res.status(502).json({ ok: false, error: error.message, cachedCount: amateurCashCache.count }); }
+});
+app.get('/api/providers/amateurcash/rooms', (req, res) => res.json(amateurCashCache));
+
 const bongaRefreshMs = Math.max(60000, Math.min(3600000, Number(process.env.BONGACASH_REFRESH_MS) || 300000));
 setInterval(() => { if (currentBongaUrl()) refreshBongaCash().catch(error => console.error('BongaCash refresh failed:', error.message)); }, bongaRefreshMs).unref();
 setInterval(() => { if (currentChaturbateUrl()) refreshChaturbate().catch(error => console.error('Chaturbate refresh failed:', error.message)); }, 300000).unref();
@@ -985,4 +1081,4 @@ async function sweepViewingSessions() {
 }
 
 app.use((err,req,res,next)=>{console.error(err);res.status(400).json({error:'Request failed'})});
-const port=Number(process.env.PORT||3000);init().then(()=>{setInterval(()=>sweepViewingSessions().catch(e=>console.error('Viewing billing sweep failed:',e.message)),5000).unref();server.listen(port,'0.0.0.0',()=>{console.log('SEX-CHAT V7 listening on '+port);if(currentBongaUrl())refreshBongaCash().catch(e=>console.error('BongaCash startup refresh failed:',e.message));if(currentChaturbateUrl())refreshChaturbate().catch(e=>console.error('Chaturbate startup refresh failed:',e.message));if(currentStripcashConfig().url)refreshStripcash().catch(e=>console.error('Stripchat / Stripcash startup refresh failed:',e.message));})}).catch(e=>{console.error('Database initialization failed:',e);process.exit(1)});
+const port=Number(process.env.PORT||3000);init().then(()=>{setInterval(()=>sweepViewingSessions().catch(e=>console.error('Viewing billing sweep failed:',e.message)),5000).unref();server.listen(port,'0.0.0.0',()=>{console.log('SEX-CHAT V7 listening on '+port);if(currentBongaUrl())refreshBongaCash().catch(e=>console.error('BongaCash startup refresh failed:',e.message));if(currentChaturbateUrl())refreshChaturbate().catch(e=>console.error('Chaturbate startup refresh failed:',e.message));if(currentStripcashConfig().url)refreshStripcash().catch(e=>console.error('Stripchat / Stripcash startup refresh failed:',e.message));if(currentAmateurCashConfig().url&&currentAmateurCashConfig().embedCode)refreshAmateurCash().catch(e=>console.error('Amateur Cash startup refresh failed:',e.message));})}).catch(e=>{console.error('Database initialization failed:',e);process.exit(1)});
