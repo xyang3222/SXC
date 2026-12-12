@@ -93,8 +93,27 @@ function normalizeModel(model) {
   const roomHosts = ['bongacams.com', 'bongacams4.com'];
   const videoHosts = ['bongacams.com', 'bongacams4.com', 'bgjcdn.com'];
   const chatUrl = safeHttpsUrl(firstValue(model.chat_url, model.direct_chat_url, model.profile_page_url), roomHosts);
-  const embedChatUrl = safeHttpsUrl(model.embed_chat_url, roomHosts);
+  // Models Online V2 commonly supplies chat_url (official /chat-popup/<username>)
+  // rather than a separate embed_chat_url. Reuse only that provider-issued HTTPS
+  // chat-popup URL; never synthesize a player endpoint.
+  const explicitEmbedChatUrl = safeHttpsUrl(firstValue(model.embed_chat_url, model.embed_url), roomHosts);
   const profileUrl = safeHttpsUrl(model.profile_page_url, roomHosts);
+  const embedChatUrl = explicitEmbedChatUrl || (
+    chatUrl && (() => {
+      try {
+        const u = new URL(chatUrl);
+        if (!u.hostname.endsWith('bongacams.com')) return null;
+        if (u.pathname.startsWith('/chat-popup/')) return u.toString();
+        // Affiliate API may wrap the official chat-popup URL in csurl.
+        const target = u.searchParams.get('csurl');
+        if (!target) return null;
+        const popup = new URL(target, 'https://bongacams.com');
+        if (popup.protocol !== 'https:' || popup.hostname !== 'bongacams.com' || !popup.pathname.startsWith('/chat-popup/')) return null;
+        popup.searchParams.set('hit_url', u.toString());
+        return popup.toString();
+      } catch { return null; }
+    })()
+  );
   const thumbnail = safeHttpsUrl(firstValue(
     model.thumbnail_image_small, model.thumbnail_image, model.profile_image, model.profile_image_url, model.image_url, model.image?.url, model.image?.src, model.preview_image, model.preview_url,
     profileImages.thumbnail_image_small, profileImages.thumbnail_image, profileImages.profile_image, profileImages.profile_image_url, profileImages.image_url, profileImages.image?.url, profileImages.image?.src, profileImages.preview,
