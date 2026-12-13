@@ -2464,8 +2464,10 @@ function addRoomFullscreenButton(){const area=document.getElementById('videoarea
 /* V21.1 targeted mobile room layout, landscape fullscreen, and inbox text overflow fixes. */
 @media(max-width:760px){
   .roomgrid{grid-template-columns:minmax(0,1fr)!important}
-  .roomgrid>.chat{order:-1!important}
-  .roomgrid>div{order:0!important}
+  .roomgrid>div{display:contents!important}
+  .roomgrid #videoarea{order:0!important}
+  .roomgrid>.chat{order:1!important}
+  .roomgrid #roomProfile{order:2!important}
   .roomgrid .chat{min-width:0!important;width:100%!important}
   .member-inbox.open .member-inbox-panel{box-sizing:border-box!important;overflow-x:hidden!important}
   .member-inbox-panel,.member-inbox-panel *{box-sizing:border-box!important;max-width:100%}
