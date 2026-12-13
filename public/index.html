@@ -644,7 +644,7 @@ main.wrap{display:block;width:100%;max-width:1500px;min-width:0;margin-left:auto
 .security-dialog .field,.security-dialog input{background:#24132e;border-color:#a76b89;color:#fff}
 .security-dialog .btn.alt{border-color:#b77a9c;color:#fff;background:rgba(75,31,76,.9)}
 .security-qr{display:block;width:min(240px,100%);height:auto;margin:14px auto;padding:10px;background:#fff;border-radius:10px}
-.announcement-dialog{width:min(760px,calc(100vw - 28px));border-color:#a76b89;background:linear-gradient(135deg,#29113d 0%,#51204f 48%,#713b24 100%)}
+.announcement-dialog{width:min(1080px,calc(100vw - 48px));border-color:#a76b89;background:linear-gradient(135deg,#29113d 0%,#51204f 48%,#713b24 100%)}
 .announcement-dialog h2{margin:8px 0 12px;color:#fff;font-size:24px}
 .announcement-images{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
 .announcement-images:empty{display:none}
@@ -660,6 +660,8 @@ main.wrap{display:block;width:100%;max-width:1500px;min-width:0;margin-left:auto
 .announcement-head .chip{position:absolute;right:0;top:0}
 .announcement-content{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
 .announcement-copy{min-width:0;align-self:center;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;min-height:100%;padding:12px 10px}.announcement-copy h2{margin:4px 0 12px;text-align:center;width:100%}.announcement-message{text-align:center;width:100%;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(min-width:601px){.announcement-dialog{width:min(1080px,calc(100vw - 48px));max-width:1080px;box-sizing:border-box}.announcement-content{grid-template-columns:minmax(280px,.9fr) minmax(0,1.1fr);gap:24px;width:100%;min-width:0;box-sizing:border-box}.announcement-copy,.announcement-copy h2,.announcement-message{width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-wrap:anywhere;word-break:normal}.announcement-copy{padding:12px 16px;align-items:stretch}.announcement-copy h2,.announcement-message{text-align:center}.announcement-message{white-space:pre-wrap;overflow:visible;line-height:1.7}}
+
 .announcement-images{display:grid;grid-template-columns:1fr;gap:10px;margin:0}
 .announcement-images img{max-height:420px;min-height:120px;object-fit:contain}
 .announcement-admin-item{padding:13px 0;border-bottom:1px solid #443448;display:grid;gap:7px;line-height:1.5}
