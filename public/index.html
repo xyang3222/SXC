@@ -2400,9 +2400,29 @@ function showSxcRoomModalV16({title,message,detail='',confirmLabel='OK',cancelLa
 function roomKickDetailsV16(data={}){const by=String(data.kickedByName||'a moderator'),tier=String(data.kickedByTierName||'moderator');return {message:`You have been removed from this room chat by ${by}.`,detail:`Removed by: ${by} · ${tier}. You can no longer send messages in this room.`}}
 async function showRoomKickedNoticeV16(data={}){const details=roomKickDetailsV16(data);await showSxcRoomModalV16({title:'Chat Access Restricted',message:details.message,detail:details.detail+' Upgrade your membership to the required level to restore your chat access.',confirmLabel:'OK',icon:'!'})}
 function canModerateRoomMemberV16(target){const actor=tierRankV16Client[currentMember?.vip_level||'none']||0,t=tierRankV16Client[target]||0;return (actor===3&&(t===0||t===1))||(actor>=4&&(t===0||t===3))||(actor>=5&&(t===0||t===3||t===4))}async function kickRoomMemberV16(memberId){const accepted=await showSxcRoomModalV16({title:'Remove Member?',message:'Are you sure you want to remove this member from the current room chat?',detail:'The member will no longer be able to send messages in this room.',confirmLabel:'Confirm',cancelLabel:'Cancel',icon:'−'});if(!accepted)return;const m=roomIdentityV16();try{const r=await fetch('/api/room-chat/kick',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({provider:m.provider,username:m.username,memberId})}),d=await r.json();if(!r.ok)throw Error(d.error||'Could not remove member');await showSxcRoomModalV16({title:'Member Removed',message:'The member has been removed from this room chat.',confirmLabel:'OK',icon:'✓'})}catch(e){await showSxcRoomModalV16({title:'Action Failed',message:e.message||'Could not remove member.',confirmLabel:'OK',icon:'!'})}}
-async function requestRoomFullscreen(){const level=currentMember?.vip_level||'none';if((tierRankV16Client[level]||0)<2){showFeatureGateV16('Private Access (Level 2) or higher is required for fullscreen viewing. Review your membership or make a deposit to qualify.');return}const area=document.getElementById('videoarea');const target=area?.querySelector('.bonga-player-viewport, .provider-player-viewport')||area;if(!area)return;try{if(document.fullscreenElement){await document.exitFullscreen();return}if(target.requestFullscreen){await target.requestFullscreen();return}}catch(e){/* Safari/iOS may not expose element fullscreen; use the in-page full-viewport fallback below. */}document.body.classList.toggle('sxc-mobile-fullscreen');const button=document.querySelector('.room-fullscreen-btn');if(button)button.textContent=document.body.classList.contains('sxc-mobile-fullscreen')?'× Exit Fullscreen':'⛶ Fullscreen'}document.addEventListener('fullscreenchange',()=>{const b=document.querySelector('.room-fullscreen-btn');if(b)b.textContent=document.fullscreenElement?'× Exit Fullscreen':'⛶ Fullscreen'});
+async function requestRoomFullscreen(){
+ const level=currentMember?.vip_level||'none';
+ if((tierRankV16Client[level]||0)<2){showFeatureGateV16('Private Access (Level 2) or higher is required for fullscreen viewing. Review your membership or make a deposit to qualify.');return}
+ const area=document.getElementById('videoarea');if(!area)return;
+ const mobile=window.matchMedia&&window.matchMedia('(max-width: 760px)').matches;
+ if(mobile){
+   const enabled=!document.body.classList.contains('sxc-mobile-fullscreen');
+   document.body.classList.toggle('sxc-mobile-fullscreen',enabled);
+   const button=area.querySelector('.room-fullscreen-btn');
+   if(button)button.textContent=enabled?'× Exit Fullscreen':'⛶ Fullscreen';
+   const close=area.querySelector('.room-fullscreen-close');
+   if(close)close.hidden=!enabled;
+   return;
+ }
+ const target=area.querySelector('.bonga-player-viewport, .provider-player-viewport')||area;
+ try{if(document.fullscreenElement){await document.exitFullscreen();return}if(target.requestFullscreen){await target.requestFullscreen();return}}catch(e){}
+ document.body.classList.toggle('sxc-mobile-fullscreen');
+ const button=area.querySelector('.room-fullscreen-btn');if(button)button.textContent=document.body.classList.contains('sxc-mobile-fullscreen')?'× Exit Fullscreen':'⛶ Fullscreen';
+ const close=area.querySelector('.room-fullscreen-close');if(close)close.hidden=!document.body.classList.contains('sxc-mobile-fullscreen');
+}
+document.addEventListener('fullscreenchange',()=>{const b=document.querySelector('.room-fullscreen-btn');if(b)b.textContent=document.fullscreenElement?'× Exit Fullscreen':'⛶ Fullscreen'});
 async function toggleRoomAudioV16(mode){if(!currentMember){openAuth();return}try{await refreshMemberSession()}catch(e){}const level=currentMember?.vip_level||'none';if((tierRankV16Client[level]||0)<3){const go=await showSxcRoomModalV16({title:'Gold VIP Required',message:'Sound Mode is available to Gold VIP members and above.',detail:'Please make the required approved deposit and unlock Gold VIP before using this membership feature.',confirmLabel:'View Membership',cancelLabel:'Close',icon:'!'});if(go)showPage('vip');return}await showSxcRoomModalV16({title:'Sound Mode Unlocked',message:'Your Gold VIP membership includes Sound Mode access.',detail:'Sound Mode access is now available for your account.',confirmLabel:'OK',icon:'✓'});}
-function addRoomFullscreenButton(){const area=document.getElementById('videoarea');if(!area)return;let controls=area.querySelector('.room-audio-controls');if(!controls){controls=document.createElement('div');controls.className='room-audio-controls';area.append(controls)}const make=(id,title,muted,path)=>{const button=document.createElement('button');button.type='button';button.id=id;button.className='room-audio-btn';button.title=title;button.setAttribute('aria-label',title);button.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg>';button.onclick=()=>toggleRoomAudioV16(muted);return button};if(!controls.querySelector('#roomSoundOn'))controls.append(make('roomSoundOn','Enable Sound Mode',false,'<path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/>'));if(!controls.querySelector('#roomSoundOff'))controls.append(make('roomSoundOff','Disable Sound Mode',true,'<path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="m16 9 5 6m0-6-5 6"/>'));let b=controls.querySelector('.room-fullscreen-btn');if(!b){b=document.createElement('button');b.type='button';b.className='room-fullscreen-btn';b.textContent='⛶ Fullscreen';b.onclick=requestRoomFullscreen;controls.append(b)}}</script>
+function addRoomFullscreenButton(){const area=document.getElementById('videoarea');if(!area)return;let controls=area.querySelector('.room-audio-controls');if(!controls){controls=document.createElement('div');controls.className='room-audio-controls';area.append(controls)}const make=(id,title,muted,path)=>{const button=document.createElement('button');button.type='button';button.id=id;button.className='room-audio-btn';button.title=title;button.setAttribute('aria-label',title);button.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg>';button.onclick=()=>toggleRoomAudioV16(muted);return button};if(!controls.querySelector('#roomSoundOn'))controls.append(make('roomSoundOn','Enable Sound Mode',false,'<path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/>'));if(!controls.querySelector('#roomSoundOff'))controls.append(make('roomSoundOff','Disable Sound Mode',true,'<path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="m16 9 5 6m0-6-5 6"/>'));let b=controls.querySelector('.room-fullscreen-btn');if(!b){b=document.createElement('button');b.type='button';b.className='room-fullscreen-btn';b.textContent='⛶ Fullscreen';b.onclick=requestRoomFullscreen;controls.append(b)}let close=controls.querySelector('.room-fullscreen-close');if(!close){close=document.createElement('button');close.type='button';close.className='room-fullscreen-close';close.textContent='× Close Fullscreen';close.setAttribute('aria-label','Close fullscreen');close.onclick=requestRoomFullscreen;close.hidden=true;area.append(close)}}</script>
 <style id="v209-mobile-player-touch-lock">
 @media (max-width: 760px) {
   #videoarea,
@@ -2438,3 +2458,43 @@ function addRoomFullscreenButton(){const area=document.getElementById('videoarea
 </script>
 
 </body></html>
+
+<style id="v211-targeted-mobile-fixes">
+
+/* V21.1 targeted mobile room layout, landscape fullscreen, and inbox text overflow fixes. */
+@media(max-width:760px){
+  .roomgrid{grid-template-columns:minmax(0,1fr)!important}
+  .roomgrid>.chat{order:-1!important}
+  .roomgrid>div{order:0!important}
+  .roomgrid .chat{min-width:0!important;width:100%!important}
+  .member-inbox.open .member-inbox-panel{box-sizing:border-box!important;overflow-x:hidden!important}
+  .member-inbox-panel,.member-inbox-panel *{box-sizing:border-box!important;max-width:100%}
+  .member-notice{min-width:0!important;overflow-wrap:anywhere!important;word-break:break-word!important}
+  .member-notice p,.member-notice strong,.member-notice small{white-space:normal!important;overflow-wrap:anywhere!important;word-break:break-word!important;max-width:100%!important}
+}
+.room-fullscreen-close{border:1px solid #ffffff99;border-radius:9px;background:#9f2347;color:#fff;padding:9px 11px;font-weight:800;cursor:pointer;white-space:nowrap}
+.room-fullscreen-close[hidden]{display:none!important}
+@media(max-width:760px){
+ body.sxc-mobile-fullscreen #videoarea{
+   position:fixed!important;left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;
+   width:100dvh!important;height:100vw!important;min-width:100dvh!important;max-width:100dvh!important;
+   min-height:100vw!important;max-height:100vw!important;margin:0!important;padding:0!important;
+   transform:translate(-50%,-50%) rotate(90deg)!important;transform-origin:center center!important;
+   z-index:200000!important;border:0!important;border-radius:0!important;background:#050505!important;
+   overflow:hidden!important;
+ }
+ body.sxc-mobile-fullscreen #videoarea .provider-player-viewport,
+ body.sxc-mobile-fullscreen #videoarea .bonga-player-viewport{
+   position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+   min-width:100%!important;min-height:100%!important;max-width:100%!important;max-height:100%!important;
+ }
+ body.sxc-mobile-fullscreen #videoarea .room-audio-controls{
+   position:absolute!important;right:14px!important;bottom:14px!important;top:auto!important;left:auto!important;
+   z-index:200020!important;display:flex!important;flex-wrap:nowrap!important;max-width:calc(100% - 20px)!important;
+ }
+ body.sxc-mobile-fullscreen #videoarea>.room-fullscreen-close{
+   position:absolute!important;right:14px!important;top:14px!important;z-index:200030!important;
+ }
+ body.sxc-mobile-fullscreen #videoarea .room-fullscreen-btn{display:none!important}
+}
+</style>
