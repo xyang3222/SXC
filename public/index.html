@@ -2506,4 +2506,49 @@ function addRoomFullscreenButton(){const area=document.getElementById('videoarea
  }
  body.sxc-mobile-fullscreen #videoarea .room-fullscreen-btn{display:none!important}
 }
+
+/* V21.10 targeted Adult Chat Promotion referral dashboard styling only. */
+#referralDashboard .referral-share-grid .field{
+  background:linear-gradient(135deg,rgba(25,18,27,.98),rgba(43,25,31,.96))!important;
+  border:1px solid #8d683f!important;
+  border-radius:10px!important;
+  color:var(--text)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 4px 14px rgba(0,0,0,.18);
+  min-height:42px;
+  padding:11px 13px!important;
+}
+#referralDashboard .referral-qr-wrap{
+  background:linear-gradient(135deg,rgba(27,19,29,.98),rgba(54,29,34,.96))!important;
+  border:1px solid #8d683f!important;
+  border-radius:13px!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 8px 22px rgba(0,0,0,.2);
+}
+#referralDashboard .referral-qr-save{
+  background:linear-gradient(110deg,#b51f3d,#e33453)!important;
+  border:1px solid rgba(255,190,195,.38)!important;
+  color:#fff!important;
+  font-weight:700!important;
+  box-shadow:0 3px 10px rgba(173,32,59,.24);
+}
+#referralDashboard .referral-share-grid > button.btn.alt,
+#referralDashboard #downlineToggleBtn{
+  background:linear-gradient(110deg,#b51f3d,#e33453)!important;
+  border:1px solid rgba(255,190,195,.38)!important;
+  color:#fff!important;
+  box-shadow:0 3px 10px rgba(173,32,59,.22);
+}
+#referralDashboard .referral-share-grid > button.btn.alt:hover,
+#referralDashboard #downlineToggleBtn:hover,
+#referralDashboard .referral-qr-save:hover{
+  filter:brightness(1.08);
+}
+body.light #referralDashboard .referral-share-grid .field{
+  background:linear-gradient(135deg,#fff,#f4edf0)!important;
+  color:#242128!important;
+  border-color:#b58b70!important;
+}
+body.light #referralDashboard .referral-qr-wrap{
+  background:linear-gradient(135deg,#fff,#f5edf0)!important;
+}
+
 </style>
