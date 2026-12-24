@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /staff
+Disallow: /qr-login
+
+Sitemap: https://www.nightowltalk.app/sitemap.xml
