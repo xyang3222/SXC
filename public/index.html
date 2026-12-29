@@ -1827,6 +1827,20 @@ body.light input, body.light textarea { color:#211d25; }
  #mobileHeaderActions #mobileAppGuideAction>*{max-width:100%;min-width:0}
 }
 </style>
+<style id="v218-mobile-header-refinement">
+@media(max-width:760px){
+ /* App guide keeps the exact same vertical size as the Most viewers selector. */
+ #mobileHeaderActions #mobileAppGuideAction{height:42px!important;min-height:42px!important;max-height:42px!important;align-self:center;flex:0 1 auto;padding:5px 9px!important;white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal!important;}
+ /* Wallet button contains the VIP shortcut on its right side. */
+ #mobileHeaderActions button[onclick="showPage('wallet')"]{display:flex!important;align-items:center;justify-content:space-between;gap:7px;min-width:0;}
+ #mobileHeaderActions .mobile-vip-inline{display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 auto;width:auto!important;min-width:0!important;max-width:48%!important;height:28px!important;min-height:28px!important;max-height:28px!important;margin:0 0 0 auto;padding:3px 7px!important;border-radius:7px!important;font-size:10px!important;line-height:1!important;white-space:nowrap;}
+ /* Three remaining shortcuts share one row and consistent normal dimensions. */
+ #mobileHeaderActions button[onclick="showPage('promotions')"],
+ #mobileHeaderActions button[onclick="openFavorites()"],
+ #mobileHeaderActions #memberInbox .member-inbox-btn{width:100%!important;height:42px!important;min-height:42px!important;max-height:42px!important;padding:6px 5px!important;font-size:11px!important;line-height:1.15!important;white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;}
+ #mobileHeaderActions #memberInbox{min-width:0;}
+}
+</style>
 
 <style id="v217-mobile-network-loading">
 .sxc-network-loading{display:none}
@@ -1997,6 +2011,7 @@ function arrangeMobileAccountControlsV215(){
    [wallet,vip,promotions,following,inbox,appGuide].forEach(el=>{if(el&&!header.contains(el))header.append(el)});
    if(wallet&&wallet.firstChild&&wallet.firstChild.nodeType===3){if(!wallet.dataset.desktopLabel)wallet.dataset.desktopLabel=wallet.firstChild.nodeValue;wallet.firstChild.nodeValue='Wallet balance + ';}
    if(appGuide){appGuide.id='mobileAppGuideAction';appGuide.textContent='SEX-CHAT APP';}
+   if(wallet&&vip&&!wallet.contains(vip)){if(!vip.__mobileVipOriginParent){vip.__mobileVipOriginParent=vip.parentNode;vip.__mobileVipOriginNext=vip.nextSibling;}wallet.append(vip);vip.classList.add('mobile-vip-inline');}
   }
   if(themeSlot&&theme&&!themeSlot.contains(theme))themeSlot.append(theme);
   if(languageSlot&&language&&!languageSlot.contains(language))languageSlot.append(language);
@@ -2006,7 +2021,7 @@ function arrangeMobileAccountControlsV215(){
    if(themeSlot?.contains(theme))topright.insertBefore(theme,topright.firstChild);
    if(languageSlot?.contains(language))topright.insertBefore(language,theme?.nextSibling||topright.firstChild);
    if(header?.contains(appGuide))topright.insertBefore(appGuide,vip||null);
-   if(header?.contains(vip))topright.insertBefore(vip,wallet||null);
+   if(wallet?.contains(vip)&&vip.__mobileVipOriginParent){vip.__mobileVipOriginParent.insertBefore(vip,vip.__mobileVipOriginNext&&vip.__mobileVipOriginNext.parentNode===vip.__mobileVipOriginParent?vip.__mobileVipOriginNext:null);vip.classList.remove('mobile-vip-inline');}else if(header?.contains(vip))topright.insertBefore(vip,wallet||null);
    if(header?.contains(wallet))topright.insertBefore(wallet,document.getElementById('loginBtn')||null);
    if(header?.contains(promotions))topright.insertBefore(promotions,appGuide||null);
    if(header?.contains(inbox))topright.insertBefore(inbox,following||null);
