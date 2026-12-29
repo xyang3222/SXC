@@ -1,16 +1,29 @@
 {
+  "id": "/",
   "name": "SEX-CHAT",
   "short_name": "SEX-CHAT",
-  "start_url": "/",
+  "description": "SEX-CHAT live chat and private connections",
+  "lang": "en",
+  "start_url": "/?source=pwa",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#0b0a0e",
-  "theme_color": "#8e1d30",
-  "description": "SEX-CHAT live chat and private connections",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "any",
+  "background_color": "#09070b",
+  "theme_color": "#f00067",
   "icons": [
     {
-      "src": "/assets/sexchat-app-icon.png",
+      "src": "/assets/sex-chat-pwa-192.png",
       "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/assets/sex-chat-pwa-512.png",
+      "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
     }
