@@ -865,18 +865,18 @@ body.sxc-mobile-fullscreen{overflow:hidden!important}body.sxc-mobile-fullscreen 
 @media(max-width:760px){
  .top{display:grid;grid-template-columns:minmax(0,1fr);gap:7px}
  .brand-lockup{width:100%;min-width:0}
- .mobile-header-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) auto;grid-template-rows:auto auto auto;align-items:center;gap:6px;width:100%;min-width:0;overflow:visible;padding:1px 0 3px}
+ .mobile-header-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(82px,auto);grid-template-rows:auto auto auto;align-items:stretch;gap:6px;width:100%;min-width:0;overflow:visible;padding:1px 0 3px}
  .mobile-header-actions::-webkit-scrollbar{display:none}
  .mobile-header-actions>*{min-width:0}
  .mobile-header-actions #mobileSortLabel{display:block;grid-column:1;grid-row:1;align-self:center;color:var(--text);font-size:12px;font-weight:800;white-space:nowrap}
- .mobile-header-actions #sortBy{grid-column:2/4;grid-row:1;width:100%;height:38px;min-height:38px;margin:0;padding:9px 11px;border:1px solid #805064;border-radius:9px;background:linear-gradient(135deg,#29113d 0%,#51204f 48%,#713b24 100%);color:#fff;font-weight:800;box-shadow:0 4px 12px #0002}
+ .mobile-header-actions #sortBy{grid-column:2/5;grid-row:1;width:100%;height:38px;min-height:38px;margin:0;padding:9px 11px;border:1px solid #805064;border-radius:9px;background:linear-gradient(135deg,#29113d 0%,#51204f 48%,#713b24 100%);color:#fff;font-weight:800;box-shadow:0 4px 12px #0002}
  .mobile-header-actions #sortBy:focus{outline:2px solid #d56c8b;outline-offset:2px}
  .mobile-header-actions button[onclick="showPage(\'wallet\')"]{grid-column:1/4;grid-row:2;width:100%;justify-content:flex-start}.mobile-header-actions #vipBtn{display:inline-flex!important;align-items:center;justify-content:center;grid-column:1;grid-row:3;min-height:36px;width:100%}
  .mobile-header-actions #topbal{font-weight:900}
- .mobile-header-actions button[onclick="openFavorites()"]{grid-column:2;grid-row:3;width:100%}.mobile-header-actions #memberInbox{display:flex;align-items:center;grid-column:3;grid-row:3}
+ .mobile-header-actions button[onclick="showPage('promotions')"]{display:inline-flex!important;align-items:center;justify-content:center;grid-column:2;grid-row:3;width:100%;min-width:0;min-height:40px;padding:6px 3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mobile-header-actions button[onclick="openFavorites()"]{grid-column:3;grid-row:3;width:100%;min-width:0;min-height:40px;padding:6px 3px;overflow:hidden}.mobile-header-actions #memberInbox{display:flex;align-items:stretch;justify-content:stretch;grid-column:4;grid-row:3;min-width:0}
  .mobile-header-actions #memberInbox .member-inbox-btn{width:36px;height:36px}
- .mobile-header-actions .header-icon-action{width:auto;min-width:88px;height:36px;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 9px}.mobile-header-actions button[onclick="openFavorites()"]:after{content:"Following";font-size:10px;font-weight:800}.mobile-header-actions #memberInbox .member-inbox-btn{width:auto;min-width:78px;padding:0 9px;display:flex;align-items:center;justify-content:center;gap:5px}.mobile-header-actions #memberInbox .member-inbox-btn:after{content:"Email";font-size:10px;font-weight:800}
- .mobile-header-actions #mobileAppGuideAction{grid-column:4;grid-row:1/4;align-self:start;margin-left:0;background:linear-gradient(105deg,#8d24cf,#d12c9c)!important;border-color:#ed8bff!important;box-shadow:0 0 16px #c52ed866;color:#fff!important}
+ .mobile-header-actions .header-icon-action{width:100%;min-width:0;height:40px;min-height:40px;display:flex;align-items:center;justify-content:center;gap:4px;padding:5px 3px;overflow:hidden}.mobile-header-actions button[onclick="openFavorites()"]:after{content:"Following";font-size:10px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mobile-header-actions #memberInbox .member-inbox-btn{width:100%;min-width:0;height:40px;min-height:40px;padding:5px 3px;display:flex;align-items:center;justify-content:center;gap:4px;overflow:hidden}.mobile-header-actions #memberInbox .member-inbox-btn:after{content:"Email";font-size:10px;font-weight:800;white-space:nowrap}
+ .mobile-header-actions #mobileAppGuideAction{grid-column:5;grid-row:1/4;align-self:stretch;justify-self:stretch;margin-left:0;min-width:0;width:100%;height:100%;white-space:normal;overflow-wrap:anywhere;background:linear-gradient(105deg,#8d24cf,#d12c9c)!important;border-color:#ed8bff!important;box-shadow:0 0 16px #c52ed866;color:#fff!important}
  .topright .iconbtn,.topright #siteLanguage{display:none!important}
  .topright .btn[onclick="showPage('app')"]{display:none!important}
  .topright #vipBtn,.topright button[onclick="openFavorites()"],.topright #memberInbox,.topright button[onclick="showPage('wallet')"]{display:none!important}
@@ -889,7 +889,7 @@ body.sxc-mobile-fullscreen{overflow:hidden!important}body.sxc-mobile-fullscreen 
  .support{display:none!important}
  .mobile-account-support .support{display:inline-flex!important}
 }
-@media(max-width:380px){.mobile-header-actions{gap:5px;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) auto;grid-template-rows:auto auto auto}.mobile-header-actions .btn{font-size:10px;padding:7px 8px}.mobile-header-actions #sortBy{font-size:11px;padding:8px 9px}}
+@media(max-width:380px){.mobile-header-actions{gap:4px;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(70px,auto)}.mobile-header-actions .btn{font-size:10px;padding:6px 3px}.mobile-header-actions #sortBy{font-size:11px;padding:8px 7px}.mobile-header-actions button[onclick="openFavorites()"]:after,.mobile-header-actions #memberInbox .member-inbox-btn:after{font-size:9px}}
 </style>
 <style id="v163-mobile-header-fit">
 @media(max-width:760px){
@@ -1815,6 +1815,29 @@ body.light input, body.light textarea { color:#211d25; }
 .room-chat-gift-icon{width:42px;height:42px;object-fit:contain;vertical-align:middle;margin:0 7px 0 0;filter:drop-shadow(0 2px 5px #0008)}
 #roomProfile{margin-top:18px}
 </style>
+
+<style id="v217-mobile-shortcut-fit">
+@media(max-width:760px){
+ #mobileHeaderActions .mobile-shortcut,#mobileHeaderActions #vipBtn,#mobileHeaderActions button[onclick="showPage('promotions')"],#mobileHeaderActions button[onclick="openFavorites()"],#mobileHeaderActions #memberInbox .member-inbox-btn{box-sizing:border-box;min-width:0;max-width:100%;width:100%;height:42px;min-height:42px;max-height:42px;display:flex;align-items:center;justify-content:center;gap:4px;padding:5px 3px;border:1px solid rgba(255,255,255,.24);border-radius:10px;font-size:10px;line-height:1.1;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #mobileHeaderActions #vipBtn,#mobileHeaderActions button[onclick="showPage('promotions')"],#mobileHeaderActions button[onclick="openFavorites()"],#mobileHeaderActions #memberInbox .member-inbox-btn{background:linear-gradient(145deg,var(--panel2),var(--panel));color:var(--text);box-shadow:inset 0 1px #ffffff12,0 3px 10px #0002}
+ #mobileHeaderActions #memberInbox{width:100%;min-width:0;max-width:100%;display:flex;align-items:stretch}
+ #mobileHeaderActions #memberInbox .member-inbox-btn{position:relative}
+ #mobileHeaderActions #vipBtn{overflow:hidden;text-overflow:ellipsis}
+ #mobileHeaderActions #mobileAppGuideAction{max-width:100%;min-width:0;box-sizing:border-box;overflow:hidden;text-align:center;overflow-wrap:anywhere}
+ #mobileHeaderActions #mobileAppGuideAction>*{max-width:100%;min-width:0}
+}
+</style>
+
+<style id="v217-mobile-network-loading">
+.sxc-network-loading{display:none}
+@media(max-width:760px){
+ .sxc-network-loading{position:absolute;z-index:7;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:22px;text-align:center;color:#fff;background:radial-gradient(ellipse at center,rgba(43,22,43,.97),rgba(7,7,11,.985));border-radius:12px}
+ .sxc-network-loading strong{max-width:min(100%,340px);font-size:clamp(14px,4vw,18px);line-height:1.4;overflow-wrap:anywhere}
+ .sxc-network-loading small{max-width:300px;color:#d7c8d5;font-size:11px;line-height:1.5}
+ .sxc-network-spinner{width:34px;height:34px;border:3px solid #ffffff2b;border-top-color:#f04b9c;border-right-color:#d9a844;border-radius:50%;animation:sxcNetworkSpin .85s linear infinite;box-shadow:0 0 18px #ed4b9a44}
+}
+@keyframes sxcNetworkSpin{to{transform:rotate(360deg)}}
+</style>
 </head><body>
 <header class="top"><div class="brand-lockup"><img class="brand-mark" src="/assets/female-mark.png" alt=""><div class="brand-copy"><div class="brand"><b>SEX</b>-CHAT</div><div class="brand-tagline">LIVE CHAT · PRIVATE CONNECTIONS</div></div></div><div class="mobile-header-actions" id="mobileHeaderActions" aria-label="Member shortcuts"></div><div class="topright"><button class="iconbtn" title="Toggle light/dark" onclick="toggleTheme()">◐</button><select id="siteLanguage" class="site-language" aria-label="Translate page" title="Translate page" onchange="setSiteLanguage(this.value)"><option value="en">English</option><option value="fr">Français</option><option value="th">ไทย</option><option value="vi">Tiếng Việt</option><option value="pt-BR">Português (Brasil)</option></select><button class="btn alt" onclick="showPage('promotions')">Promotions</button><button class="btn alt" onclick="showPage('app')">SEX-CHAT APP</button><button class="btn alt" id="vipBtn" style="display:none" onclick="openVipPage()">VIP: —</button><button class="btn alt" onclick="showPage('wallet')">Wallet <span id="topbal">$0.00</span></button><button class="btn alt" id="loginBtn" onclick="openAuth()">Log in</button><button class="btn" id="registerBtn" onclick="openAuth(true)">Register</button><div class="member-inbox" id="memberInbox"><button class="member-inbox-btn" type="button" onclick="toggleMemberInbox()" aria-label="Notifications">✉<span class="member-inbox-count" id="memberInboxCount" style="display:none">0</span></button><div class="member-inbox-panel"><div class="member-inbox-head"><strong>Notifications</strong><button type="button" onclick="markMemberNotificationsRead()">Mark all read</button></div><div id="memberInboxList"><div class="member-notice">No notifications yet.</div></div></div></div><button class="header-icon-action" type="button" title="Followed creators" aria-label="Followed creators" onclick="openFavorites()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg></button><button class="header-icon-action" type="button" title="My Gift Cards" aria-label="My Gift Cards" onclick="openGiftCards()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M12 7v14M3 11h18M12 7H8.5a2.5 2.5 0 1 1 2.5-2.5V7Zm0 0h3.5A2.5 2.5 0 1 0 13 4.5V7Z"/></svg></button><button class="btn alt profile-top-btn" id="accountBtn" style="display:none" onclick="openMemberProfile()"><img id="topAvatar" class="profile-top-avatar" src="/assets/avatar-1.webp" alt=""><span id="topAccountName">My account</span></button><button class="settings-gear" id="settingsBtn" type="button" aria-label="Settings" title="Settings" onclick="openSecurityCenter()" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.7 2.94-.09-.02a1.7 1.7 0 0 0-1.73.5l-.06.06h-3.4l-.06-.09a1.7 1.7 0 0 0-1.62-.78 1.7 1.7 0 0 0-1.1.53l-.06.07-3.4-1.96.02-.09a1.7 1.7 0 0 0-.5-1.73l-.06-.06v-3.4l.09-.06a1.7 1.7 0 0 0 .78-1.62 1.7 1.7 0 0 0-.53-1.1l-.07-.06 1.96-3.4.09.02a1.7 1.7 0 0 0 1.73-.5l.06-.06h3.4l.06.09a1.7 1.7 0 0 0 1.62.78 1.7 1.7 0 0 0 1.1-.53l.06-.07 3.4 1.96-.02.09a1.7 1.7 0 0 0 .5 1.73l.06.06v3.4l-.09.06A1.7 1.7 0 0 0 19.4 15Z"/></svg></button><button class="btn alt" id="logoutBtn" style="display:none" onclick="memberLogout()">Log out</button></div></header>
 <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Mobile navigation">
@@ -1959,7 +1982,7 @@ async function buyInvisibleMode(){return openInvisiblePurchaseDialog()}
 function arrangeMobileAccountControlsV215(){
  const mobile=window.matchMedia('(max-width:760px)').matches;
  const header=document.getElementById('mobileHeaderActions'),topright=document.querySelector('.topright');
- const theme=document.querySelector('.iconbtn[title="Toggle light/dark"]'),language=document.getElementById('siteLanguage'),vip=document.getElementById('vipBtn'),wallet=document.querySelector('button[onclick="showPage(\'wallet\')"]'),following=document.querySelector('button[onclick="openFavorites()"]'),inbox=document.getElementById('memberInbox'),appGuide=document.querySelector('button[onclick="showPage(\'app\')"]'),support=document.getElementById('supportButton'),sortControl=document.getElementById('sortBy'),sortLabel=document.getElementById('mobileSortLabel');
+ const theme=document.querySelector('.iconbtn[title="Toggle light/dark"]'),language=document.getElementById('siteLanguage'),vip=document.getElementById('vipBtn'),wallet=document.querySelector('button[onclick="showPage(\'wallet\')"]'),promotions=document.querySelector('button[onclick="showPage(\'promotions\')"]'),following=document.querySelector('button[onclick="openFavorites()"]'),inbox=document.getElementById('memberInbox'),appGuide=document.querySelector('button[onclick="showPage(\'app\')"]'),support=document.getElementById('supportButton'),sortControl=document.getElementById('sortBy'),sortLabel=document.getElementById('mobileSortLabel');
  const themeSlot=document.getElementById('mobileThemeControl'),languageSlot=document.getElementById('mobileLanguageControl'),supportSlot=document.getElementById('mobileAccountSupport');
  if(mobile){
   if(header){
@@ -1971,7 +1994,7 @@ function arrangeMobileAccountControlsV215(){
     if(!sortControl.__mobileSortOriginParent){sortControl.__mobileSortOriginParent=sortControl.parentNode;sortControl.__mobileSortOriginNext=sortControl.nextSibling;}
     sortControl.setAttribute('aria-label','Sort by');sortControl.title='Sort by';header.append(sortControl);
    }
-   [wallet,vip,following,inbox,appGuide].forEach(el=>{if(el&&!header.contains(el))header.append(el)});
+   [wallet,vip,promotions,following,inbox,appGuide].forEach(el=>{if(el&&!header.contains(el))header.append(el)});
    if(wallet&&wallet.firstChild&&wallet.firstChild.nodeType===3){if(!wallet.dataset.desktopLabel)wallet.dataset.desktopLabel=wallet.firstChild.nodeValue;wallet.firstChild.nodeValue='Wallet balance + ';}
    if(appGuide){appGuide.id='mobileAppGuideAction';appGuide.textContent='SEX-CHAT APP';}
   }
@@ -1985,6 +2008,7 @@ function arrangeMobileAccountControlsV215(){
    if(header?.contains(appGuide))topright.insertBefore(appGuide,vip||null);
    if(header?.contains(vip))topright.insertBefore(vip,wallet||null);
    if(header?.contains(wallet))topright.insertBefore(wallet,document.getElementById('loginBtn')||null);
+   if(header?.contains(promotions))topright.insertBefore(promotions,appGuide||null);
    if(header?.contains(inbox))topright.insertBefore(inbox,following||null);
    if(header?.contains(following)){const gift=topright.querySelector('.header-icon-action[title="My Gift Cards"]');topright.insertBefore(following,gift||null);}
   }
@@ -2520,11 +2544,23 @@ function showRegionUnavailableV16(){
 }
 function monitorProviderFrameV16(frame){
  if(!frame)return;
- let loaded=false;
- const timeout=setTimeout(()=>{if(!loaded&&frame.isConnected)showRegionUnavailableV16()},18000);
- frame.addEventListener('load',()=>{loaded=true;clearTimeout(timeout)},{once:true});
- frame.addEventListener('error',()=>{clearTimeout(timeout);showRegionUnavailableV16()},{once:true});
- const area=frame.closest('#videoarea');
+ let loaded=false;const area=frame.closest('#videoarea')||document.getElementById('videoarea');
+ const mobile=window.matchMedia&&window.matchMedia('(max-width:760px)').matches;
+ let networkOverlay=null,networkTimer=null,networkCycle=null;
+ const setNetworkText=value=>{if(networkOverlay){const label=networkOverlay.querySelector('[data-network-message]');if(label)label.textContent=value}};
+ const clearNetwork=()=>{if(networkTimer){clearTimeout(networkTimer);networkTimer=null}if(networkCycle){clearInterval(networkCycle);networkCycle=null}};
+ if(mobile&&area){
+  area.style.position='relative';networkOverlay=document.createElement('div');networkOverlay.className='sxc-network-loading';networkOverlay.setAttribute('role','status');networkOverlay.setAttribute('aria-live','polite');
+  const spinner=document.createElement('span');spinner.className='sxc-network-spinner';spinner.setAttribute('aria-hidden','true');
+  const label=document.createElement('strong');label.dataset.networkMessage='';label.textContent=navigator.onLine===false?'Connection Unstable, Loading Your Room…':'Loading Your Room…';
+  const sub=document.createElement('small');sub.textContent='Please wait while we connect you to the live room.';networkOverlay.append(spinner,label,sub);area.append(networkOverlay);
+  let phase=0;networkTimer=setTimeout(()=>{if(!loaded&&networkOverlay?.isConnected){setNetworkText(navigator.onLine===false?'Connection Unstable, Loading Your Room…':'Connection Unstable, Loading Your Room…');networkCycle=setInterval(()=>{if(loaded||!networkOverlay?.isConnected){clearNetwork();return}phase=(phase+1)%3;setNetworkText(phase===0?'Connection Unstable, Loading Your Room…':phase===1?'Reconnecting to Your Room…':'Still Loading Your Room…')},2600)}},4200);
+  window.addEventListener('offline',()=>{if(!loaded&&networkOverlay?.isConnected)setNetworkText('Connection Unstable, Loading Your Room…')});
+  window.addEventListener('online',()=>{if(!loaded&&networkOverlay?.isConnected)setNetworkText('Connection Restored, Loading Your Room…')});
+ }
+ const timeout=setTimeout(()=>{if(!loaded&&frame.isConnected){if(networkOverlay?.isConnected)setNetworkText('Connection Unstable, Loading Your Room…');showRegionUnavailableV16()}},18000);
+ frame.addEventListener('load',()=>{loaded=true;clearTimeout(timeout);clearNetwork();if(networkOverlay){networkOverlay.classList.add('is-complete');networkOverlay.remove();networkOverlay=null}},{once:true});
+ frame.addEventListener('error',()=>{clearTimeout(timeout);clearNetwork();if(networkOverlay?.isConnected)setNetworkText('Connection Unstable, Loading Your Room…');showRegionUnavailableV16()},{once:true});
  if(area&&!area.querySelector('.region-video-help')){
   area.style.position='relative';const help=document.createElement('button');help.type='button';help.className='region-video-help';help.textContent="Can't see video?";help.addEventListener('click',showRegionUnavailableV16);area.append(help);
  }
