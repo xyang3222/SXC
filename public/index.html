@@ -2712,6 +2712,11 @@ function addRoomFullscreenButton(){const area=document.getElementById('videoarea
 <script id="sex-chat-pwa-controller">
 (()=>{if(typeof arrangeMobileAccountControlsV215==='function'){arrangeMobileAccountControlsV215();window.addEventListener('resize',arrangeMobileAccountControlsV215)}if(typeof updateMobileBottomNav==='function')updateMobileBottomNav('home');if('serviceWorker' in navigator){const refreshPwa=async()=>{try{const registration=await navigator.serviceWorker.register('/service-worker.js?v=sex-chat-pwa-v2.4',{scope:'/',updateViaCache:'none'});await registration.update()}catch(e){console.warn('[SEX-CHAT PWA] Update check failed:',e)}};window.addEventListener('load',refreshPwa,{once:true});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshPwa()});window.setInterval(refreshPwa,30*60*1000);}let deferredInstallPrompt=null;window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();deferredInstallPrompt=event;const b=document.getElementById('sexChatNativeInstall');if(b)b.hidden=false});window.addEventListener('appinstalled',()=>{deferredInstallPrompt=null;const b=document.getElementById('sexChatNativeInstall');if(b)b.hidden=true});window.installSexChatPWA=async()=>{if(!deferredInstallPrompt){const ua=navigator.userAgent||'';alert(/iphone|ipad|ipod/i.test(ua)?'In Safari, tap Share, then Add to Home Screen.':'Open the Chrome menu and choose Install app or Add to Home screen.');return}deferredInstallPrompt.prompt();try{await deferredInstallPrompt.userChoice}catch(e){}deferredInstallPrompt=null;const b=document.getElementById('sexChatNativeInstall');if(b)b.hidden=true};})();
 </script>
+
+<style id="v224-account-email-green-and-support-icon-cleanup">
+.security-status{color:#67e3a2!important}
+#securityEmail .security-status{color:#67e3a2!important}
+</style>
 </body></html>
 
 <style id="v211-targeted-mobile-fixes">
@@ -2757,10 +2762,3 @@ function addRoomFullscreenButton(){const area=document.getElementById('videoarea
 </style>
 
 <style id="v223-mobile-support-fullscreen-and-vip-nav">@media(max-width:760px){.supportbox.show{position:fixed!important;inset:0!important;left:0!important;right:0!important;top:0!important;bottom:0!important;width:100vw!important;max-width:none!important;height:100dvh!important;max-height:100dvh!important;margin:0!important;border-radius:0!important;border:0!important;z-index:2147483646!important;padding-bottom:env(safe-area-inset-bottom)}.supportbox .supporthead{padding-top:calc(12px + env(safe-area-inset-top))}.mobile-bottom-nav{grid-template-columns:repeat(6,minmax(0,1fr))!important}.mobile-bottom-nav .vip-nav{color:#e4bd62}.mobile-bottom-nav .vip-nav .mbn-icon svg{stroke:#d9aa43;filter:drop-shadow(0 0 5px #d9aa4355)}.mobile-bottom-nav .vip-nav.active{color:#fff4cf;border-color:#d9aa4388;background:linear-gradient(145deg,#79531b,#3d2b14)}}</style>
-
-<style id="v223-account-email-support-icon-cleanup">
-@media(max-width:760px){
-  #securityEmail .security-status{color:#fff!important;}
-  #mobileAccountSupport #supportButton{background-image:none!important;}
-}
-</style>
