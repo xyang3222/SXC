@@ -853,7 +853,7 @@ body.sxc-mobile-fullscreen{overflow:hidden!important}body.sxc-mobile-fullscreen 
 }
 
 /* V21.5.1 precise mobile-only layout corrections based on V21.4. */
-.mobile-header-actions{display:none}
+.mobile-header-actions{display:none}.mobile-sort-label{display:none}
 .mobile-account-preferences{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
 .mobile-account-preference{display:flex;flex-direction:column;gap:7px;min-width:0;padding:11px;border:1px solid var(--line);border-radius:11px;background:var(--panel2);color:var(--text);font-weight:700}
 .mobile-account-preference .iconbtn,.mobile-account-preference .site-language{color:var(--text);border-color:var(--line);background:var(--panel)}
@@ -865,15 +865,18 @@ body.sxc-mobile-fullscreen{overflow:hidden!important}body.sxc-mobile-fullscreen 
 @media(max-width:760px){
  .top{display:grid;grid-template-columns:minmax(0,1fr);gap:7px}
  .brand-lockup{width:100%;min-width:0}
- .mobile-header-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) auto;grid-template-rows:auto auto;align-items:center;gap:6px;width:100%;min-width:0;overflow:visible;padding:1px 0 3px}
+ .mobile-header-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) auto;grid-template-rows:auto auto auto;align-items:center;gap:6px;width:100%;min-width:0;overflow:visible;padding:1px 0 3px}
  .mobile-header-actions::-webkit-scrollbar{display:none}
  .mobile-header-actions>*{min-width:0}
- .mobile-header-actions button[onclick="showPage(\'wallet\')"]{grid-column:1/4;grid-row:1;width:100%;justify-content:flex-start}.mobile-header-actions #vipBtn{display:inline-flex!important;align-items:center;justify-content:center;grid-column:1;grid-row:2;min-height:36px;width:100%}
+ .mobile-header-actions #mobileSortLabel{display:block;grid-column:1;grid-row:1;align-self:center;color:var(--text);font-size:12px;font-weight:800;white-space:nowrap}
+ .mobile-header-actions #sortBy{grid-column:2/4;grid-row:1;width:100%;height:38px;min-height:38px;margin:0;padding:9px 11px;border:1px solid #805064;border-radius:9px;background:linear-gradient(135deg,#29113d 0%,#51204f 48%,#713b24 100%);color:#fff;font-weight:800;box-shadow:0 4px 12px #0002}
+ .mobile-header-actions #sortBy:focus{outline:2px solid #d56c8b;outline-offset:2px}
+ .mobile-header-actions button[onclick="showPage(\'wallet\')"]{grid-column:1/4;grid-row:2;width:100%;justify-content:flex-start}.mobile-header-actions #vipBtn{display:inline-flex!important;align-items:center;justify-content:center;grid-column:1;grid-row:3;min-height:36px;width:100%}
  .mobile-header-actions #topbal{font-weight:900}
- .mobile-header-actions button[onclick="openFavorites()"]{grid-column:2;grid-row:2;width:100%}.mobile-header-actions #memberInbox{display:flex;align-items:center;grid-column:3;grid-row:2}
+ .mobile-header-actions button[onclick="openFavorites()"]{grid-column:2;grid-row:3;width:100%}.mobile-header-actions #memberInbox{display:flex;align-items:center;grid-column:3;grid-row:3}
  .mobile-header-actions #memberInbox .member-inbox-btn{width:36px;height:36px}
  .mobile-header-actions .header-icon-action{width:auto;min-width:88px;height:36px;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 9px}.mobile-header-actions button[onclick="openFavorites()"]:after{content:"Following";font-size:10px;font-weight:800}.mobile-header-actions #memberInbox .member-inbox-btn{width:auto;min-width:78px;padding:0 9px;display:flex;align-items:center;justify-content:center;gap:5px}.mobile-header-actions #memberInbox .member-inbox-btn:after{content:"Email";font-size:10px;font-weight:800}
- .mobile-header-actions #mobileAppGuideAction{grid-column:4;grid-row:1/3;align-self:start;margin-left:0;background:linear-gradient(105deg,#8d24cf,#d12c9c)!important;border-color:#ed8bff!important;box-shadow:0 0 16px #c52ed866;color:#fff!important}
+ .mobile-header-actions #mobileAppGuideAction{grid-column:4;grid-row:1/4;align-self:start;margin-left:0;background:linear-gradient(105deg,#8d24cf,#d12c9c)!important;border-color:#ed8bff!important;box-shadow:0 0 16px #c52ed866;color:#fff!important}
  .topright .iconbtn,.topright #siteLanguage{display:none!important}
  .topright .btn[onclick="showPage('app')"]{display:none!important}
  .topright #vipBtn,.topright button[onclick="openFavorites()"],.topright #memberInbox,.topright button[onclick="showPage('wallet')"]{display:none!important}
@@ -885,7 +888,7 @@ body.sxc-mobile-fullscreen{overflow:hidden!important}body.sxc-mobile-fullscreen 
  .support{display:none!important}
  .mobile-account-support .support{display:inline-flex!important}
 }
-@media(max-width:380px){.mobile-header-actions{gap:5px;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) auto}.mobile-header-actions .btn{font-size:10px;padding:7px 8px}}
+@media(max-width:380px){.mobile-header-actions{gap:5px;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) auto;grid-template-rows:auto auto auto}.mobile-header-actions .btn{font-size:10px;padding:7px 8px}.mobile-header-actions #sortBy{font-size:11px;padding:8px 9px}}
 </style>
 <style id="v163-mobile-header-fit">
 @media(max-width:760px){
@@ -1824,7 +1827,7 @@ body.light input, body.light textarea { color:#211d25; }
 <section id="home" class="page active"><div class="hero discover-hero-image"><span style="color:#ffcbd4">18+ CREATOR COMMUNITY</span><h1>Discover live women around the world</h1><p>Explore live female creators, browse by country and region, and enter authorized SEX-CHAT live rooms without leaving the platform.</p></div>
 <div class="rowbar"><h2>Women live now</h2><div class="balance"><span class="muted">Available balance</span><strong id="homebal">$0.00</strong><button class="btn" onclick="showPage('wallet')">Deposit</button></div></div>
 <div class="rowbar"><div class="filters" id="homePrimaryFilters"><div class="filters" id="genderfilters"><button class="chip" onclick="setFilter('gender','all',this)">Featured</button><button class="chip active" onclick="setFilter('gender','female',this)">Women</button></div><div class="filters" id="tagfilters"><button class="chip" onclick="setFilter('tag','popular',this)">Popular</button><button class="chip" onclick="setFilter('tag','new',this)">New</button><button class="chip" onclick="setFilter('tag','chat',this)">Chat</button></div></div><div class="filters country-filter"><button class="chip" id="countryToggle" onclick="toggleCountry()">Country / Region ▾</button><div class="country-panel" id="countryPanel"><select id="country" class="field" onchange="applyFilters()"><option value="all">All countries</option></select><select id="region" class="field" onchange="applyFilters()"><option value="all">All regions</option><option value="Asia">Asia</option><option value="Europe">Europe</option><option value="North America">North America</option><option value="South America">South America</option><option value="Africa">Africa</option><option value="Oceania">Oceania</option></select></div></div></div>
-<div class="rowbar"><div></div><div class="filters"><select id="sortBy" class="field" style="width:auto;margin:0" onchange="sortCurrentModels()"><option value="viewers">Most viewers</option><option value="new">Newest</option><option value="name">Name A–Z</option></select><input id="search" class="field" style="width:220px;margin:0" placeholder="Search creators..." oninput="applyFilters()"></div></div>
+<div class="rowbar"><div></div><div class="filters"><label id="mobileSortLabel" for="sortBy" class="mobile-sort-label">Sort by</label><select id="sortBy" class="field" style="width:auto;margin:0" onchange="sortCurrentModels()"><option value="viewers">Most viewers</option><option value="new">Newest</option><option value="name">Name A–Z</option></select><input id="search" class="field" style="width:220px;margin:0" placeholder="Search creators..." oninput="applyFilters()"></div></div>
 <div class="grid" id="models"><div class="panel">Loading authorized live rooms…</div></div>
 </section>
 <section id="orders" class="page"><div class="rowbar"><button class="chip page-back" type="button" onclick="showPage('home')">← Back to Home</button><h2>Order Records</h2></div><div class="mobile-order-tabs" role="tablist" aria-label="Order categories"><button id="mobileOrderRechargeTab" class="active" type="button" role="tab" aria-selected="true" onclick="setMobileOrderTab('recharge')">All Recharge</button><button id="mobileOrderWalletTab" type="button" role="tab" aria-selected="false" onclick="setMobileOrderTab('wallet')">Wallet Transactions</button></div><button class="mobile-order-refresh" type="button" onclick="loadMemberOrdersMobile()">↻ &nbsp; Refresh All Records</button><section class="mobile-order-content" id="mobileDepositOrderPanel" role="tabpanel" aria-labelledby="mobileOrderRechargeTab"><h3 style="margin:0 0 8px">All Recharge</h3><div id="mobileDepositOrders" class="notice">Loading recharge records…</div></section><section class="mobile-order-content" id="mobileWalletOrderPanel" role="tabpanel" aria-labelledby="mobileOrderWalletTab" hidden><h3 style="margin:0 0 8px">Wallet Transactions</h3><div id="mobileWalletOrders" class="notice">Loading wallet transactions…</div></section></section>
@@ -1952,7 +1955,52 @@ function closeInvisiblePurchaseDialog(){document.getElementById('invisiblePurcha
 async function openInvisiblePurchaseDialog(){if(!currentMember){openAuth();return}await refreshMemberSession();if(!currentMember){openAuth();return}const active=invisibleModeExpiry();showInvisiblePurchaseState(active)}
 async function confirmInvisiblePurchase(){if(!currentMember){closeInvisiblePurchaseDialog();openAuth();return}const active=invisibleModeExpiry();if(active){showInvisiblePurchaseState(active);return}const confirmButton=document.querySelector('#invisiblePurchaseActions .invisible-buy-button');if(confirmButton){confirmButton.disabled=true;confirmButton.textContent='Processing…'}try{const r=await fetch('/api/invisible-mode/purchase',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({})});const d=await r.json();if(r.status===409&&d.active){currentMember.invisible_mode_until=d.invisibleModeUntil;showInvisiblePurchaseState(new Date(d.invisibleModeUntil));return}if(!r.ok){if(r.status===400&&/wallet/i.test(d.error||'')){closeInvisiblePurchaseDialog();showPage('wallet');return}throw new Error(d.error||'Could not activate Invisible Mode')}setBalance(d.balance);currentMember.invisible_mode_until=d.invisibleModeUntil;closeInvisiblePurchaseDialog();await refreshMemberNotifications();await refreshMemberSession();const expiry=invisibleModeExpiry();if(expiry)showInvisiblePurchaseState(expiry)}catch(e){const message=document.getElementById('invisiblePurchaseMessage');message.textContent=e.message||'Could not activate Invisible Mode. Please try again.';if(confirmButton){confirmButton.disabled=false;confirmButton.textContent='Try Again · $5.00'}}}
 async function buyInvisibleMode(){return openInvisiblePurchaseDialog()}
-function arrangeMobileAccountControlsV215(){const mobile=window.matchMedia('(max-width:760px)').matches;const header=document.getElementById('mobileHeaderActions'),topright=document.querySelector('.topright');const theme=document.querySelector('.iconbtn[title="Toggle light/dark"]'),language=document.getElementById('siteLanguage'),vip=document.getElementById('vipBtn'),wallet=document.querySelector('button[onclick="showPage(\'wallet\')"]'),following=document.querySelector('button[onclick="openFavorites()"]'),inbox=document.getElementById('memberInbox'),appGuide=document.querySelector('button[onclick="showPage(\'app\')"]'),support=document.getElementById('supportButton');const themeSlot=document.getElementById('mobileThemeControl'),languageSlot=document.getElementById('mobileLanguageControl'),supportSlot=document.getElementById('mobileAccountSupport');if(mobile){if(header){[wallet,vip,following,inbox,appGuide].forEach(el=>{if(el&&!header.contains(el))header.append(el)});if(wallet&&wallet.firstChild&&wallet.firstChild.nodeType===3){if(!wallet.dataset.desktopLabel)wallet.dataset.desktopLabel=wallet.firstChild.nodeValue;wallet.firstChild.nodeValue='Wallet balance + ' }if(appGuide){appGuide.id='mobileAppGuideAction';appGuide.textContent='SEX-CHAT APP'}}if(themeSlot&&theme&&!themeSlot.contains(theme))themeSlot.append(theme);if(languageSlot&&language&&!languageSlot.contains(language))languageSlot.append(language);if(supportSlot&&support&&!supportSlot.contains(support))supportSlot.append(support)}else{if(topright){if(themeSlot?.contains(theme))topright.insertBefore(theme,topright.firstChild);if(languageSlot?.contains(language))topright.insertBefore(language,theme?.nextSibling||topright.firstChild);if(header?.contains(appGuide))topright.insertBefore(appGuide,vip||null);if(header?.contains(vip))topright.insertBefore(vip,wallet||null);if(header?.contains(wallet))topright.insertBefore(wallet,document.getElementById('loginBtn')||null);if(header?.contains(inbox))topright.insertBefore(inbox,following||null);if(header?.contains(following)){const gift=topright.querySelector('.header-icon-action[title="My Gift Cards"]');topright.insertBefore(following,gift||null)}}if(wallet?.firstChild&&wallet.dataset.desktopLabel)wallet.firstChild.nodeValue=wallet.dataset.desktopLabel;if(appGuide){appGuide.id='';appGuide.textContent='SEX-CHAT APP'}if(supportSlot?.contains(support))document.body.append(support)}}
+function arrangeMobileAccountControlsV215(){
+ const mobile=window.matchMedia('(max-width:760px)').matches;
+ const header=document.getElementById('mobileHeaderActions'),topright=document.querySelector('.topright');
+ const theme=document.querySelector('.iconbtn[title="Toggle light/dark"]'),language=document.getElementById('siteLanguage'),vip=document.getElementById('vipBtn'),wallet=document.querySelector('button[onclick="showPage(\'wallet\')"]'),following=document.querySelector('button[onclick="openFavorites()"]'),inbox=document.getElementById('memberInbox'),appGuide=document.querySelector('button[onclick="showPage(\'app\')"]'),support=document.getElementById('supportButton'),sortControl=document.getElementById('sortBy'),sortLabel=document.getElementById('mobileSortLabel');
+ const themeSlot=document.getElementById('mobileThemeControl'),languageSlot=document.getElementById('mobileLanguageControl'),supportSlot=document.getElementById('mobileAccountSupport');
+ if(mobile){
+  if(header){
+   if(sortLabel&&!header.contains(sortLabel)){
+    if(!sortLabel.__mobileSortOriginParent){sortLabel.__mobileSortOriginParent=sortLabel.parentNode;sortLabel.__mobileSortOriginNext=sortLabel.nextSibling;}
+    header.append(sortLabel);
+   }
+   if(sortControl&&!header.contains(sortControl)){
+    if(!sortControl.__mobileSortOriginParent){sortControl.__mobileSortOriginParent=sortControl.parentNode;sortControl.__mobileSortOriginNext=sortControl.nextSibling;}
+    sortControl.setAttribute('aria-label','Sort by');sortControl.title='Sort by';header.append(sortControl);
+   }
+   [wallet,vip,following,inbox,appGuide].forEach(el=>{if(el&&!header.contains(el))header.append(el)});
+   if(wallet&&wallet.firstChild&&wallet.firstChild.nodeType===3){if(!wallet.dataset.desktopLabel)wallet.dataset.desktopLabel=wallet.firstChild.nodeValue;wallet.firstChild.nodeValue='Wallet balance + ';}
+   if(appGuide){appGuide.id='mobileAppGuideAction';appGuide.textContent='SEX-CHAT APP';}
+  }
+  if(themeSlot&&theme&&!themeSlot.contains(theme))themeSlot.append(theme);
+  if(languageSlot&&language&&!languageSlot.contains(language))languageSlot.append(language);
+  if(supportSlot&&support&&!supportSlot.contains(support))supportSlot.append(support);
+ }else{
+  if(topright){
+   if(themeSlot?.contains(theme))topright.insertBefore(theme,topright.firstChild);
+   if(languageSlot?.contains(language))topright.insertBefore(language,theme?.nextSibling||topright.firstChild);
+   if(header?.contains(appGuide))topright.insertBefore(appGuide,vip||null);
+   if(header?.contains(vip))topright.insertBefore(vip,wallet||null);
+   if(header?.contains(wallet))topright.insertBefore(wallet,document.getElementById('loginBtn')||null);
+   if(header?.contains(inbox))topright.insertBefore(inbox,following||null);
+   if(header?.contains(following)){const gift=topright.querySelector('.header-icon-action[title="My Gift Cards"]');topright.insertBefore(following,gift||null);}
+  }
+  if(sortControl&&header?.contains(sortControl)&&sortControl.__mobileSortOriginParent){
+   const parent=sortControl.__mobileSortOriginParent,next=sortControl.__mobileSortOriginNext;
+   if(parent)parent.insertBefore(sortControl,next&&next.parentNode===parent?next:null);
+   sortControl.removeAttribute('aria-label');sortControl.removeAttribute('title');
+  }
+  if(sortLabel&&header?.contains(sortLabel)&&sortLabel.__mobileSortOriginParent){
+   const parent=sortLabel.__mobileSortOriginParent,next=sortLabel.__mobileSortOriginNext;
+   if(parent)parent.insertBefore(sortLabel,next&&next.parentNode===parent?next:null);
+  }
+  if(wallet?.firstChild&&wallet.dataset.desktopLabel)wallet.firstChild.nodeValue=wallet.dataset.desktopLabel;
+  if(appGuide){appGuide.id='';appGuide.textContent='SEX-CHAT APP';}
+  if(supportSlot?.contains(support))document.body.append(support);
+ }
+}
 function updateMobileBottomNav(page){const nav=document.getElementById('mobileBottomNav');if(!nav)return;const active=page==='wallet'?'wallet':page==='gift-cards'?'gift-cards':page==='orders'?'orders':page==='my-account'?'my-account':page==='room'?'home':page==='home'?'home':'';nav.querySelectorAll('button').forEach(b=>{const on=b.dataset.page===active;b.classList.toggle('active',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})}
 function mobileNavigate(page){if(page==='home'){showPage('home');return}if(!currentMember){openAuth();return}if(page==='gift-cards'){openGiftCards();return}showPage(page)}
 function renderMobileAccountSummary(){const box=document.getElementById('mobileAccountSummary');if(!box)return;if(!currentMember){box.textContent='Please log in to view your account.';return}box.replaceChildren();const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;gap:13px';const avatar=document.createElement('img');avatar.src='/assets/'+(currentMember.avatar_key||'avatar-1.webp');avatar.alt='Profile avatar';avatar.style.cssText='width:58px;height:58px;border-radius:50%;object-fit:cover;border:2px solid #f00067';const copy=document.createElement('div');const name=document.createElement('strong');name.textContent=currentMember.display_name||currentMember.username||'My account';const email=document.createElement('div');email.className='muted';email.textContent=currentMember.email||'';const balance=document.createElement('div');balance.className='muted';balance.textContent='Wallet balance: $'+Number(currentMember.balance||0).toFixed(2);copy.append(name,email,balance);row.append(avatar,copy);box.append(row)}
